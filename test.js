@@ -64,7 +64,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     [, d] = await sor('men', 2); assert.equal(d.sozlama.ism, 'Aziza'); assert.equal(d.yozuvlar.find(x => x.id === 'tg5-0').k, 'sovga');
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);
     // hammasini o'chirish faqat o'ziniki
-    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [] });
+    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz' });
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     // ovozli xabar
     await hook(ovoz(3, 20, 'yaxshi')); [, d] = await sor('men', 3);
@@ -103,7 +103,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     d = await Q(); assert.equal(d.qarzlar.find(q => q.ism === 'Olim').r, 300000); assert.equal(d.qarzlar[0].m, kunQ(1)); assert.equal((await Q(6)).qarzlar.length, 0);
     // eslatma: faqat bir marta
     await hook(bos(5, 'qd:tg104-1:1'));
-    const esl = async () => { const n = ch.length, j = await fetch(A + '/__scheduled?cron=*+*+*+*+*'); assert.equal(j.status, 200); await new Promise(r => setTimeout(r, 300)); return ch.slice(n).filter(x => /eslatmasi/.test(x[1].text)); };
+    const esl = async () => { const n = ch.length, j = await fetch(A + '/__scheduled?cron=*+*+*+*+*'); assert.equal(j.status, 200); await new Promise(r => setTimeout(r, 300)); return ch.slice(n).filter(x => /^🔔/.test(x[1].text)); };
     let e = await esl(); assert.equal(e.length, 1); assert.equal(e[0][1].chat_id, 5); assert.match(e[0][1].text, /Ertaga: Olim sizga 300 000[\s\S]*Ertaga: siz 1 000 000 so'm qaytarasiz \(Anvar\)/); assert.equal((await esl()).length, 0);
     // yopish ikki marta bosilsa ham bitta to'lov
     await Promise.all([hook(bos(5, 'qy:tg100-0')), hook(bos(5, 'qy:tg100-0'))]); d = await Q(); assert.equal(d.qarzlar.length, 2); assert.equal(balans(d), 965000);
@@ -115,6 +115,21 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     [, d] = await sor('qarz', 5, { id: 'abd', matn: 'nok 15 ming' }); assert.equal(d.javob, null);
     assert.equal((await sor('qarz', 5, { id: 'a:b', matn: 'x' }))[0], 400);
     await hook(bos(5, 'hammasi')); assert.equal((await Q()).qarzlar.length, 0);
+    // rus tili
+    await hook(msg(7, 200, '/start')); assert.match(oxirgiXabar(), /Tilni tanlang[\s\S]*Выберите язык/);
+    await hook(bos(7, 'tl:ru')); assert.match(oxirgiXabar(), /Здравствуйте/); assert.equal((await Q(7)).til, 'ru');
+    await hook(msg(7, 201, 'обед 35 тысяч')); assert.equal(oxirgiXabar(), '🔴 Расход: −35 000 сум\nЕда\nОбед'); assert.ok(tugmalar().includes('Удалить'));
+    await hook(msg(7, 202, 'дал Олиму в долг 500 тысяч до завтра')); assert.match(oxirgiXabar(), /Вам должны: Олим\n500 000 сум\nСрок: .*завтра/);
+    await hook(msg(7, 203, 'Олим вернул 200 тысяч')); assert.match(oxirgiXabar(), /Вам вернули \(Олим\): 200 000 сум\nОсталось: 300 000 сум/);
+    await hook(msg(7, 204, '/qarz')); assert.match(oxirgiXabar(), /Вам вернут: 300 000 сум/); await hook(msg(7, 205, '/oy')); assert.match(oxirgiXabar(), /Этот месяц[\s\S]*Еда: 35 000 сум/);
+    await hook(msg(7, 206, 'обед 35')); assert.match(oxirgiXabar(), /35 сум или 35 тысяч/); await hook(msg(7, 207, 'obed 10 ming')); assert.match(oxirgiXabar(), /10 000 сум\nЕда\nObed/);
+    e = await esl(); assert.equal(e.length, 1); assert.match(e[0][1].text, /Завтра: вам вернут 300 000 сум \(Олим\)/);
+    const st = stt.length; await hook(ovoz(7, 208, 'jim')); assert.match(oxirgiXabar(), /Не расслышал/); assert.ok(stt[st][1].includes('rus'));
+    await hook(ovoz(7, 209, 'buzuq-invalid_api_key')); assert.match(oxirgiXabar(), /неверный ключ/);
+    assert.equal((await sor('til', 7, { til: 'xx' }))[0], 400); await sor('til', 7, { til: 'uz' }); await hook(msg(7, 210, 'taksi 5 ming')); assert.match(oxirgiXabar(), /Chiqim/); await sor('til', 7, { til: 'ru' });
+    assert.ok(ch.some(x => x[0] === 'setMyDescription' && x[1].language_code === 'ru'));
+    // hech bir ruscha javobda o'zbekcha matn qolmagan
+    for (const [, x] of ch.filter(x => x[1].chat_id === 7 && /[а-я]/i.test(x[1].text || ''))) assert.doesNotMatch(x.text, /so'm|qarz(?!\b)|Muddat|Balans|yozing/);
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });
     console.log('Hamma sinovdan o\'tdi');
   } catch (e) { kod = 1; console.error(e, '\n', log.slice(-1500)); }

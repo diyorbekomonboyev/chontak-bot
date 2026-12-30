@@ -1,0 +1,38 @@
+// Ilovaning ruscha matnlari. TR("o'zbekcha") tanlangan tildagisini qaytaradi.
+window.TIL = (() => { try { return localStorage.til === 'ru' ? 'ru' : 'uz'; } catch { return 'uz'; } })();
+{
+const RU = {
+  "Ovqat": 'Еда', "Oziq-ovqat": 'Продукты', "Transport": 'Транспорт', "Uy va kommunal": 'Дом и коммунальные', "Aloqa va internet": 'Связь и интернет', "Salomatlik": 'Здоровье', "Kiyim": 'Одежда', "Ta'lim": 'Учёба',
+  "Ko'ngilochar": 'Развлечения', "Go'zallik va sport": 'Красота и спорт', "Sovg'a va oila": 'Подарки и семья', "Qarz": 'Долг', "Oylik va ish haqi": 'Зарплата', "Savdo va foyda": 'Продажи и прибыль', "Boshqa kirim": 'Другой доход', "Boshqa": 'Другое',
+  "Yanvar": 'Январь', "Fevral": 'Февраль', "Mart": 'Март', "Aprel": 'Апрель', "May": 'Май', "Iyun": 'Июнь', "Iyul": 'Июль', "Avgust": 'Август', "Sentabr": 'Сентябрь', "Oktabr": 'Октябрь', "Noyabr": 'Ноябрь', "Dekabr": 'Декабрь',
+  "so'm": 'сум', "ming": 'тысяч', "obed 35 ming": 'обед 35 тысяч', "taksi 20 ming": 'такси 20 тысяч', "oylik tushdi 6 mln": 'пришла зарплата 6 млн', "non 8000, sut 14 ming": 'хлеб 8000, молоко 14 тысяч',
+  "Profilni o'zgartirish": 'Изменить профиль', "Profilni sozlash": 'Настроить профиль', "Balans": 'Баланс', "Oylik kirim": 'Доход за месяц', "Oylik chiqim": 'Расход за месяц', "Oldingi oy": 'Прошлый месяц', "Keyingi oy": 'Следующий месяц',
+  "Bu oyda hali yozuv yo'q. Pastga oddiy qilib yozing, masalan:": 'В этом месяце записей ещё нет. Напишите внизу простыми словами, например:', "Qidirish": 'Поиск', "Yozuvlardan qidirish": 'Поиск по записям', "Kirim yoki chiqim": 'Доход или расход',
+  "Yozish": 'Записать', "Bo'limlar": 'Разделы', "Yozuvlar": 'Записи', "Hisobot": 'Отчёт', "Qarzlar": 'Долги', "Yozuvni tuzatish": 'Исправить запись', "Summa, so'm": 'Сумма, сум', "Izoh": 'Описание', "Turi": 'Тип', "Chiqim": 'Расход', "Kirim": 'Доход',
+  "Kategoriya": 'Категория', "Sana": 'Дата', "O'chirish": 'Удалить', "Yopish": 'Закрыть', "Saqlash": 'Сохранить', "Profil": 'Профиль', "Rasm tanlash": 'Выбрать фото', "Rasmni olib tashlash": 'Убрать фото', "Ismingiz": 'Ваше имя', "Fon": 'Фон', "Qorong'i": 'Тёмный', "Oq": 'Светлый',
+  "Til": 'Язык', "Mos yozuv topilmadi.": 'Ничего не найдено.', "Bugun": 'Сегодня', "Kecha": 'Вчера', "1% dan kam": 'меньше 1%', "Bu oyda yozuv yo'q. Yozuvlar bo'limida birinchi yozuvni qo'shing.": 'В этом месяце записей нет. Добавьте первую в разделе «Записи».',
+  "Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor": 'Доли расходов, цифры в списке ниже', "Jami chiqim": 'Всего расход', "yozuvlari": 'записи', "Hammasini ko'rsatish": 'Показать все', "Nimaga ketdi": 'На что ушло', "Qayerdan keldi": 'Откуда пришло',
+  "Saqlanmadi: joy to'lgan.": 'Не сохранено: место закончилось.', "Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring.": 'Не сохранено. Проверьте интернет и попробуйте ещё раз.',
+  "Summani topa olmadim. Masalan: obed 35 ming": 'Не нашёл сумму. Например: обед 35 тысяч', "Hozircha faqat so'mda hisoblayman. Summani so'mda yozing.": 'Пока считаю только в сумах. Напишите сумму в сумах.', "Summa juda katta chiqdi, tekshirib qayta yozing.": 'Сумма слишком большая, проверьте и напишите ещё раз.',
+  "Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing.": 'Данные ещё загружаются, подождите немного и нажмите снова.', "Qaysi biri?": 'Что именно?', "Saqlanmoqda…": 'Сохраняю…', "ta yozuv saqlandi": 'записей сохранено', "Saqlandi": 'Сохранено', "Bekor qilish": 'Отменить',
+  "O'chirildi": 'Удалено', "Qaytarildi": 'Восстановлено', "Qaytarish": 'Вернуть', "Summani faqat raqam bilan yozing, masalan 35000.": 'Введите сумму цифрами, например 35000.', "Sanani tanlang.": 'Выберите дату.', "Tuzatildi": 'Исправлено',
+  "Eslab qoldim": 'Запомнил', "endi": 'теперь', "Tuzatildi, lekin so'zni eslab qololmadim.": 'Исправлено, но запомнить слово не удалось.', "Saqlanmadi. Qayta urinib ko'ring.": 'Не сохранено. Попробуйте ещё раз.', "Ism va rasm qo'yish": 'Добавить имя и фото',
+  "Bu rasm ochilmadi. JPG yoki PNG rasm tanlang.": 'Не удалось открыть фото. Выберите JPG или PNG.', "Profil saqlandi": 'Профиль сохранён', "Ma'lumotlar hali yuklanmadi. Internetni tekshiring.": 'Данные ещё не загрузились. Проверьте интернет.',
+  "Ma'lumotlar bazasi bilan aloqa uzildi. Sahifani qayta oching.": 'Связь с базой прервалась. Откройте страницу заново.', "Kirib bo'lmadi. Ilovani yopib, Telegramdagi botdan qayta oching.": 'Не удалось войти. Закройте приложение и откройте его снова из бота в Telegram.',
+  "Yuklanmoqda…": 'Загрузка…', "muddati o'tgan": 'срок прошёл', "bugun": 'сегодня', "Muddatsiz": 'Без срока', "jami": 'всего', "Sizga qaytarishadi": 'Вам вернут', "Siz qaytarasiz": 'Вы вернёте', "Sizga qarz": 'Вам должны', "Sizning qarzingiz": 'Вы должны',
+  "Ochiq qarz yo'q. Pastga shunday yozing: Olimga 500 ming qarz berdim, 15-yanvargacha": 'Открытых долгов нет. Напишите внизу: дал Олиму в долг 500 тысяч до 15 января', "Olimga 500 ming qarz berdim": 'дал Олиму в долг 500 тысяч',
+  "Hammasi qaytdi": 'Всё вернули', "Hammasini to'ladim": 'Я всё вернул', "Qarzni o'chirish": 'Удалить долг', "Qarz o'chirildi": 'Долг удалён',
+};
+window.TR = s => TIL === 'ru' && Object.hasOwn(RU, s) ? RU[s] : s;
+window.TR_YOQ = [];
+if (TIL === 'ru') {
+  document.documentElement.lang = 'ru';
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, t = n.nodeValue.trim();
+    if (!t || n.parentElement.closest('script')) continue;
+    if (Object.hasOwn(RU, t)) n.nodeValue = n.nodeValue.replace(t, () => RU[t]); else if (/[a-z]/i.test(t)) TR_YOQ.push(t);
+  }
+  for (const a of ['aria-label', 'placeholder']) document.querySelectorAll(`[${a}]`).forEach(e => e.setAttribute(a, TR(e.getAttribute(a))));
+}
+}

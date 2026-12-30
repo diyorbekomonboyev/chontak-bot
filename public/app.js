@@ -3,15 +3,15 @@ if (window.claude) {
 const { tahlil, KATEGORIYALAR: KAT, boshqa, asosiy, orgatilgan } = Tahlil;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-const OY = 'Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' ');
+const OY = 'Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' ').map(TR);
 const NB = '\u00a0';
-const pul = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, NB) + NB + "so'm";
+const pul = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, NB) + NB + TR("so'm");
 const ikki = n => String(n).padStart(2, '0');
 const sanaYoz = d => `${d.getFullYear()}-${ikki(d.getMonth() + 1)}-${ikki(d.getDate())}`;
 const kunOldin = n => { const d = new Date(); d.setDate(d.getDate() - n); return sanaYoz(d); };
 const oySur = (o, n) => { const [y, m] = o.split('-').map(Number); return sanaYoz(new Date(y, m - 1 + n, 1)).slice(0, 7); };
-const nomi = k => Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa';
-const MISOL = ['obed 35 ming', 'taksi 20 ming', 'oylik tushdi 6 mln', "non 8000, sut 14 ming"];
+const nomi = k => TR(Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa');
+const MISOL = ['obed 35 ming', 'taksi 20 ming', 'oylik tushdi 6 mln', "non 8000, sut 14 ming"].map(TR);
 
 // Rang kategoriyaga biriktirilgan (tartib o'zgarmasin); qolganlari doirada bitta kulrang bo'lak
 const RANG = Object.fromEntries('transport ovqat bozor uy kiyim aloqa talim salomatlik'.split(' ').map((k, i) => [k, `var(--s${i + 1})`]));
@@ -73,17 +73,19 @@ function chiz() {
   $('hisobot').innerHTML = hisobot(y, k, c);
   const q = $('q').value.trim().toLowerCase();
   const kor = y.filter(v => !q || (v.i + ' ' + nomi(v.k)).toLowerCase().includes(q));
-  $('royxat').innerHTML = kunlar(kor) || (y.length ? '<p style="padding-top:16px">Mos yozuv topilmadi.</p>' : '');
+  $('royxat').innerHTML = kunlar(kor) || (y.length ? '<p style="padding-top:16px">' + TR('Mos yozuv topilmadi.') + '</p>' : '');
 }
+const OY_RU = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
+const kunNomi = d => TIL === 'ru' ? `${+d.slice(8)} ${OY_RU[+d.slice(5, 7) - 1]}` : `${+d.slice(8)}-${OY[+d.slice(5, 7) - 1].toLowerCase()}`;
 function kunlar(y) {
   const bugun = kunOldin(0), kecha = kunOldin(1), g = {};
   for (const v of [...y].sort((a, b) => b.d.localeCompare(a.d) || b.v - a.v)) (g[v.d] ??= []).push(v);
-  return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? 'Bugun' : d === kecha ? 'Kecha' : `${+d.slice(8)}-${OY[+d.slice(5, 7) - 1].toLowerCase()}`}</h3><div class="guruh">` +
+  return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? TR('Bugun') : d === kecha ? TR('Kecha') : kunNomi(d)}</h3><div class="guruh">` +
     r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s)}</b><small>${esc(nomi(v.k))}</small></button>`).join('') + '</div>').join('');
 }
-const foiz = (s, j) => { const f = s / j * 100; return f < 1 ? '1% dan kam' : f > 99 && f < 100 ? '99%' : Math.round(f) + '%'; };
+const foiz = (s, j) => { const f = s / j * 100; return f < 1 ? TR('1% dan kam') : f > 99 && f < 100 ? '99%' : Math.round(f) + '%'; };
 function hisobot(y, k, c) {
-  if (!y.length) return `<div class="bosh"><p style="margin:0">Bu oyda yozuv yo'q. Yozuvlar bo'limida birinchi yozuvni qo'shing.</p></div>`;
+  if (!y.length) return `<div class="bosh"><p style="margin:0">${TR("Bu oyda yozuv yo'q. Yozuvlar bo'limida birinchi yozuvni qo'shing.")}</p></div>`;
   const g = {};
   for (const v of y) (g[v.t + ' ' + v.k] ??= { kod: v.t + ' ' + v.k, t: v.t, k: v.k, s: 0 }).s += v.s;
   if (tanlangan && !g[tanlangan]) tanlangan = null;
@@ -104,10 +106,10 @@ function hisobot(y, k, c) {
       o += l; return m;
     }).join('');
     const x = tan && tan.t === 'chiqim' ? tan : null;
-    doira = `<div class="doira ${x ? 'tan' : ''}"><svg viewBox="0 0 100 100" role="img" aria-label="Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor">${yoy}</svg><div class="orta">${x ? `${esc(nomi(x.k))}<b>${pul(x.s)}</b>${foiz(x.s, c)}` : `Jami chiqim<b>${pul(c)}</b>`}</div></div>`;
+    doira = `<div class="doira ${x ? 'tan' : ''}"><svg viewBox="0 0 100 100" role="img" aria-label="${TR("Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor")}">${yoy}</svg><div class="orta">${x ? `${esc(nomi(x.k))}<b>${pul(x.s)}</b>${foiz(x.s, c)}` : `${TR('Jami chiqim')}<b>${pul(c)}</b>`}</div></div>`;
   }
-  return doira + (tan ? `<h3>${esc(nomi(tan.k))}: yozuvlari</h3><button id="hamma">Hammasini ko'rsatish</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
-    royxat('chiqim', 'Nimaga ketdi', c) + royxat('kirim', 'Qayerdan keldi', k);
+  return doira + (tan ? `<h3>${esc(nomi(tan.k))}: ${TR('yozuvlari')}</h3><button id="hamma">${TR("Hammasini ko'rsatish")}</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
+    royxat('chiqim', TR('Nimaga ketdi'), c) + royxat('kirim', TR('Qayerdan keldi'), k);
 }
 function bolimga() {
   bolim = location.hash === '#hisob' ? 'hisob' : 'yozuv';
@@ -130,20 +132,20 @@ function xabar(matn, xato = false, tugmalar = []) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = f; x.append(b);
   }
 }
-const saqlanmadi = e => xabar(e?.code === 'quota_exceeded' ? "Saqlanmadi: joy to'lgan." : "Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring.", true);
+const saqlanmadi = e => xabar(e?.code === 'quota_exceeded' ? TR("Saqlanmadi: joy to'lgan.") : TR("Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring."), true);
 
 // --- yozish ---
 const XATO = { summa_yoq: 'Summani topa olmadim. Masalan: obed 35 ming', valyuta: "Hozircha faqat so'mda hisoblayman. Summani so'mda yozing.",
   katta: 'Summa juda katta chiqdi, tekshirib qayta yozing.' };
 async function yoz(matn) {
   if (!matn.trim()) return;
-  if (!tayyor) return xabar("Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing.", true);
-  const n = tahlil(matn);
+  if (!tayyor) return xabar(TR("Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing."), true);
+  const n = tahlil(matn, TIL);
   if (n.xato === 'kichik') {
     const almash = b => () => yoz(matn.replace(new RegExp(`(^|\\D)${n.son}(?!\\d)`), `$1${n.son} ${b}`));
-    return xabar('Qaysi biri?', false, [[`${n.son} ming`, almash('ming')], [`${n.son} so'm`, almash("so'm")]]);
+    return xabar(TR('Qaysi biri?'), false, [[`${n.son} ${TR('ming')}`, almash(TR('ming'))], [`${n.son} ${TR("so'm")}`, almash(TR("so'm"))]]);
   }
-  if (n.xato) return xabar(XATO[n.xato], true);
+  if (n.xato) return xabar(TR(XATO[n.xato]), true);
   for (const y of n.yozuvlar) y.kategoriya = orgatilgan(y.izoh, y.tur, lugat) || y.kategoriya;
   const qism = {}, vaqt = Date.now();
   n.yozuvlar.forEach((y, i) => {
@@ -151,25 +153,25 @@ async function yoz(matn) {
     (qism[d.slice(0, 7)] ??= {})[id] = { t: y.tur, s: y.summa, k: y.kategoriya, i: y.izoh, d, v: vaqt + i, o: false };
   });
   $('matn').value = '';
-  xabar('Saqlanmoqda…');
+  xabar(TR('Saqlanmoqda…'));
   try { for (const o in qism) await saqla(o, qism[o]); }
   catch (e) { if (!$('matn').value) $('matn').value = matn; return saqlanmadi(e); }
   oy = Object.keys(qism).sort().pop(); tanlangan = null; $('q').value = '';
   chiz();
   const b = n.yozuvlar[0];
-  xabar(n.yozuvlar.length > 1 ? `${n.yozuvlar.length} ta yozuv saqlandi` : `Saqlandi: ${b.tur === 'kirim' ? '+' : '−'}${pul(b.summa)}, ${nomi(b.kategoriya)}`,
-    false, [['Bekor qilish', () => belgi(qism, true)]]);
+  xabar(n.yozuvlar.length > 1 ? `${n.yozuvlar.length} ${TR('ta yozuv saqlandi')}` : `${TR('Saqlandi')}: ${b.tur === 'kirim' ? '+' : '−'}${pul(b.summa)}, ${nomi(b.kategoriya)}`,
+    false, [[TR('Bekor qilish'), () => belgi(qism, true)]]);
 }
 async function belgi(qism, o) {
   try {
     for (const m in qism) await saqla(m, Object.fromEntries(Object.keys(qism[m]).map(id => [id, { o }])));
-    xabar(o ? "O'chirildi" : 'Qaytarildi', false, o ? [['Qaytarish', () => belgi(qism, false)]] : []);
+    xabar(TR(o ? "O'chirildi" : 'Qaytarildi'), false, o ? [[TR('Qaytarish'), () => belgi(qism, false)]] : []);
   } catch (e) { saqlanmadi(e); }
 }
 
 // --- tuzatish oynasi ---
 function katlar(tur, tanla) {
-  $('ekat').innerHTML = Object.entries(KAT).filter(([, v]) => !v[1] || v[1] === tur).map(([k, v]) => `<option value="${k}">${esc(v[0])}</option>`).join('');
+  $('ekat').innerHTML = Object.entries(KAT).filter(([, v]) => !v[1] || v[1] === tur).map(([k, v]) => `<option value="${k}">${esc(TR(v[0]))}</option>`).join('');
   $('ekat').value = tanla;
   if (!$('ekat').value) $('ekat').value = boshqa(tur);
 }
@@ -186,20 +188,20 @@ $('ochir').onclick = () => { const v = tahrirda; $('d').close(); belgi({ [v.d.sl
 $('ef').onsubmit = async e => {
   e.preventDefault();
   const v = tahrirda, x = $('esumma').value.trim(), s = /^\d[\d\s]*$/.test(x) ? +x.replace(/\s/g, '') : 0, d = $('esana').value;
-  if (!(s > 0 && s <= 1e11)) return $('exato').textContent = "Summani faqat raqam bilan yozing, masalan 35000.";
-  if (!d) return $('exato').textContent = 'Sanani tanlang.';
+  if (!(s > 0 && s <= 1e11)) return $('exato').textContent = TR("Summani faqat raqam bilan yozing, masalan 35000.");
+  if (!d) return $('exato').textContent = TR('Sanani tanlang.');
   const yangi = { t: $('etur').value, s, k: $('ekat').value, i: $('eizoh').value.trim(), d, v: v.v, o: false };
   try {
     await saqla(d.slice(0, 7), { [v.id]: yangi });
     if (d.slice(0, 7) !== v.d.slice(0, 7)) await saqla(v.d.slice(0, 7), { [v.id]: { o: true } });
     $('d').close();
     const soz = yangi.k !== v.k && yangi.k !== boshqa(yangi.t) ? asosiy(yangi.i) : [];
-    if (soz.length !== 1) return xabar('Tuzatildi');
+    if (soz.length !== 1) return xabar(TR('Tuzatildi'));
     const y = { ...lugat, [soz[0]]: yangi.k };          // bitta so'zli izohdan o'rganamiz
     const ish = navbat.then(() => kol.doc('lugat').set({ w: y }));
     navbat = ish.catch(() => {});
-    await ish.then(() => { lugat = y; xabar(`Eslab qoldim: "${soz[0]}" endi ${nomi(yangi.k)}`); }, () => xabar("Tuzatildi, lekin so'zni eslab qololmadim.", true));
-  } catch (e) { $('exato').textContent = "Saqlanmadi. Qayta urinib ko'ring."; }
+    await ish.then(() => { lugat = y; xabar(`${TR('Eslab qoldim')}: "${yangi.i}" ${TR('endi')} ${nomi(yangi.k)}`); }, () => xabar(TR("Tuzatildi, lekin so'zni eslab qololmadim."), true));
+  } catch (e) { $('exato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."); }
 };
 
 // --- profil: ism, rasm, fon ("sozlama" hujjati, faqat egasi ko'radi) ---
@@ -215,7 +217,7 @@ function yuzQoy(el, rasm) {
 function profil() {
   const ism = String(sozlama.ism || hisob?.name || '').slice(0, 40);
   $('ism').textContent = ism || "Cho'ntak";
-  $('tag').textContent = ism ? "Cho'ntak" : 'Ism va rasm qo\'yish';
+  $('tag').textContent = ism ? "Cho'ntak" : TR("Ism va rasm qo'yish");
   yuzQoy($('men').querySelector('.yuz'), sozlama.rasm);
   if (sozlama.fon) fonQoy(sozlama.fon);
 }
@@ -230,6 +232,10 @@ const hozirFon = () => document.documentElement.classList.contains('oq') ? 'oq' 
 $('men').onclick = () => profilOch();
 $('pyop').onclick = () => $('pd').close();
 $('pd').onclose = () => fonQoy(sozlama.fon || 'toq');
+document.querySelectorAll('[data-til]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.til === TIL); b.onclick = async () => {
+  if (b.dataset.til === TIL) return;
+  try { await window.tilSorov(b.dataset.til); } catch { $('pxato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."); }
+}; });
 document.querySelector('.fonlar').onclick = e => { if (e.target.dataset.fon) { fonQoy(e.target.dataset.fon); fonBelgi(); } };
 $('rasmt').onclick = () => $('rasmf').click();
 $('rasmo').onclick = () => { yangiRasm = ''; pdYuz(); };
@@ -243,16 +249,16 @@ $('rasmf').onchange = async () => {
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 224, 224);
     x.drawImage(i, (i.naturalWidth - t) / 2, (i.naturalHeight - t) / 2, t, t, 0, 0, 224, 224);
     yangiRasm = c.toDataURL('image/jpeg', .85); $('pxato').textContent = ''; pdYuz();
-  } catch { $('pxato').textContent = 'Bu rasm ochilmadi. JPG yoki PNG rasm tanlang.'; }
+  } catch { $('pxato').textContent = TR('Bu rasm ochilmadi. JPG yoki PNG rasm tanlang.'); }
   URL.revokeObjectURL(u);
 };
 $('pf').onsubmit = e => {
   e.preventDefault();
-  if (!tayyor) return $('pxato').textContent = "Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing.";
+  if (!tayyor) return $('pxato').textContent = TR("Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing.");
   const ism = $('pism').value.trim(), y = { ism: ism === hisob?.name ? '' : ism, rasm: yangiRasm ?? sozlama.rasm ?? '', fon: hozirFon() };
   const ish = navbat.then(() => kol.doc('sozlama').set(y));
   navbat = ish.catch(() => {});
-  ish.then(() => { sozlama = y; profil(); $('pd').close(); xabar('Profil saqlandi'); }, () => $('pxato').textContent = "Saqlanmadi. Qayta urinib ko'ring.");
+  ish.then(() => { sozlama = y; profil(); $('pd').close(); xabar(TR('Profil saqlandi')); }, () => $('pxato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."));
 };
 
 // --- bosishlar ---
@@ -281,8 +287,8 @@ hot?.ready ? hot.ready(tikla) : tikla(hot?.data);
 
 // --- bazaga ulanish ---
 (async () => {
-  const YOQ = window.CHONTAK_YOQ || "Bu oynada yozuvlarni saqlab bo'lmaydi. Sahifani Claude hisobingizga kirgan holda oching.";
-  const sekin = setTimeout(() => xabar("Ma'lumotlar hali yuklanmadi. Internetni tekshiring.", true), 10000);
+  const YOQ = TR(window.CHONTAK_YOQ) || "Bu oynada yozuvlarni saqlab bo'lmaydi. Sahifani Claude hisobingizga kirgan holda oching.";
+  const sekin = setTimeout(() => xabar(TR("Ma'lumotlar hali yuklanmadi. Internetni tekshiring."), true), 10000);
   const tugadi = m => { clearTimeout(sekin); tayyor = false; xabar(m, true); };
   try {
     const [db, user] = await Promise.all([window.claude?.use('db'), window.claude?.use('user')]);
@@ -297,7 +303,7 @@ hot?.ready ? hot.ready(tikla) : tikla(hot?.data);
       if (JSON.stringify(soz) !== JSON.stringify(sozlama)) { sozlama = soz; if (!$('pd').open) profil(); }
       if (!s.metadata.fromCache && !tayyor) { tayyor = true; clearTimeout(sekin); if ($('xabar').className) xabar(''); }
       chiz();
-    }, () => tugadi("Ma'lumotlar bazasi bilan aloqa uzildi. Sahifani qayta oching."));
+    }, () => tugadi(TR("Ma'lumotlar bazasi bilan aloqa uzildi. Sahifani qayta oching.")));
   } catch { tugadi(YOQ); }
 })();
 }

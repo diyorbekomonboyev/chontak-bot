@@ -1,4 +1,4 @@
-// tahlil.py ning JavaScript nusxasi: oddiy gapdan summa, tur, kategoriya va sanani ajratadi.
+// Oddiy gapdan (o'zbekcha yoki ruscha) summa, tur, kategoriya va sanani ajratadi.
 const Tahlil = (() => {
 const KIRIM = 'kirim', CHIQIM = 'chiqim', ENG_KICHIK = 100, ENG_KATTA = 1e11;
 const KATEGORIYALAR = {"ovqat": ["Ovqat", "chiqim", "obed abed tushlik nonushta kechki ovqat taom osh palov somsa lagmon shashlik kabob kafe restoran oshxona choyxona choy kofe qahva lavash burger pitsa fastfud donar xotdog manti norin shorva mastava chuchvara qozonkabob tandir_gosht qovurma_gosht qovurdoq dimlama moshxorda mampar shavla dolma hasib gumma xonim_ovqat beshbarmoq kuksi sushi rolli steyk kotlet pyure salat sup borsh okroshka gamburger chizburger fri naggets doner shaurma sendvich tost blin omlet quymoq desert pirojki cheburek fastfood kfc evos maxway feedup les_ailes hotdog pizza lagman plov manty kabab turka_kofe latte kapuchino amerikano espresso kok_choy qora_choy pishiriq zavtrak ujin tamaddi mcdonalds makdonalds max_way feed_up bellissimo starbucks cappuccino americano hot_dog hot_-_dog fast_food fast_-_food cheeseburger hamburger yaponamama uzum_tezkor express_24"], "bozor": ["Oziq-ovqat", "chiqim", "bozor bozorlik non sut gosht tuxum yog guruch un! shakar meva sabzavot kartoshka piyoz pomidor bodring suv kola ichimlik shirinlik tort muzqaymoq qatiq pishloq kolbasa tovuq baliq market supermarket korzinka makro havas magazin dokon mahsulot olma banan nok uzum orik shaftoli gilos olcha olxori xurmo anjir behi anor limon apelsin mandarin kivi ananas mango qovun tarvuz qulupnay klubnika malina greyfrut avokado smorodina jiyda tut nektarin sabzi karam sholgom turp rediska lavlagi baqlajon qalampir bulgor_qalampiri sarimsoq chesnok kokat ukrop kashnich shivit petrushka qovoq qovoqcha kabachok gulkaram brokkoli ismaloq salat_bargi qoziqorin pamidor pomidur kartishka kartoshga bodiring makkajoxori frukt ovosh pepsi fanta sprayt sok sharbat kompot limonad ayron kvas gazli_suv mineral_suv energetik redbull moxito pivo vino aroq kakao kisel patir bulochka baton xleb pechenye konfet shokolad chips saqich zefir vafli marmelad xolva navvot qand asal! murabbo jem qurt kunjut moloko kefir qaymoq smetana tvorog suzma brinza margarin sariyog yogurt chaqaloq_ovqati sosiska qazi qiyma jigar! farsh myaso tuxim kurka bedana seld konserva tushonka makaron grechka loviya noxat nohut mosh perlovka bugdoy suli oson_un tuz ketchup mayonez sirka ziravor murch zira dafna_yaprogi tomat paxta_moyi osimlik_yogi yongoq bodom pista mayiz turshak semichka yeryongoq keshyu salfetka pampers poroshok kir_kukuni idish_yuvish tualet_qogozi paket sigaret coca! cola sprite 7_up red_bull flash! adrenaline lipton nestle snickers mars! twix bounty kitkat milka alpen_gold lays pringles cheetos doritos hydrolife borjomi nescafe jacobs maccoffee chortoq dinay montella nutella oreo orbit! dirol chupa_chups"], "transport": ["Transport", "chiqim", "taksi taxi yandex avtobus metro marshrutka benzin yoqilgi propan metan zapravka moyka mashina moshina poyezd samolyot bilet yol yolkira parkovka jarima balon indrive elektrichka mototsikl velosiped samokat shina akkumulyator moy_almashtirish avtoservis avtomoyka strahovka sugurta texosmotr yolovchi mytaxi uklon uber!"], "uy": ["Uy va kommunal", "chiqim", "ijara kvartira arenda svet elektr gaz kommunal issiq_suv musor chiqindi remont tamir mebel idish gilam parda lampochka lampa sovutgich muzlatgich televizor konditsioner choynak qozon tova piyola tarelka stol stul divan karavot yostiq korpa boyoq sement gisht domofon elektrik santexnik"], "aloqa": ["Aloqa va internet", "chiqim", "internet telefon wifi vayfay paynet beeline ucell uzmobile mobiuz sim trafik telegram_premium netflix youtube obuna noutbuk kompyuter planshet zaryadka zaryadnik naushnik quloqchin chexol tarif ussd humans! wi_fi wi_-_fi uztelecom spotify"], "salomatlik": ["Salomatlik", "chiqim", "dori dorixona apteka shifokor doktor vrach shifoxona kasalxona klinika analiz tish stomatolog ukol vitamin tabletka sirop malham bint shprits rentgen uzi mrt qon_analizi kozoynak linza massaj operatsiya"], "kiyim": ["Kiyim", "chiqim", "kiyim koylak shim futbolka kurtka oyoq_kiyim krossovka tufli etik paypoq kostyum palto shapka sumka sviter jinsi yubka kofta mayka trusi galstuk kamar shippak shlyopka bot romol qolqop sharf kepka dubulga pijama ayollar_kiyimi poyabzal soat_taqinchoq uzuk sirga"], "talim": ["Ta'lim", "chiqim", "kurs repetitor kontrakt kitob daftar ruchka maktab bogcha universitet oqish dars talim imtihon qalam portfel lugat kurslar ingliz_tili matematika ielts sertifikat kanselyariya qogoz xerox printer"], "kongil": ["Ko'ngilochar", "chiqim", "kino teatr konsert oyin sayohat dam_olish park futbol basseyn bilyard bouling karaoke muzey sirk attraksion playstation mehmonxona dacha"], "goza": ["Go'zallik va sport", "chiqim", "sartarosh sartaroshxona soch atir krem shampun kosmetika manikyur zal sportzal fitnes sovun tish_pastasi tish_chotkasi pomada dezodorant ustara britva pardoz lak duxi epilyatsiya"], "sovga": ["Sovg'a va oila", "chiqim", "sovga toy toyxona tugilgan_kun oyijon onam otam dadam oyim ukam singlim opam akam bolalar bola oyinchoq xayriya sadaqa ehson gul_buket guldasta gullar toyana aqiqa otaonam buvim bobom xotinim erim"], "qarz": ["Qarz", null, "qarz kredit nasiya rassrochka"], "oylik": ["Oylik va ish haqi", "kirim", "oylik maosh ish_haqi avans premiya bonus mukofot stipendiya pensiya nafaqa"], "savdo": ["Savdo va foyda", "kirim", "sotdim sotildi savdo foyda tushum"], "boshqa_kirim": ["Boshqa kirim", "kirim", ""], "boshqa": ["Boshqa", "chiqim", ""]};
@@ -22,18 +22,51 @@ function tozala(m) {
   }).join('');
   return m.replace(/[ʻʼ‘’`´]/g, "'").replace(/(\d) ?- ?(?=(?:ming|min|mln|million|milyon|mlrd|milliard|milyard)(?!\p{L}))/giu, '$1 ').replace(/[^\S\n]+/g, ' ').trim();
 }
-const oddiy = s => s.toLowerCase().replaceAll("'", '');
+// --- til: UZ yoki RU. tahlil() boshida tanlanadi (hammasi sinxron, aralashmaydi) ---
+const RU_KAT = {
+  ovqat: 'обед* ужин* завтрак* еда еду еды поесть покушал* поел* перекус* кафе ресторан* столов* чайхан* плов* самс* лагман* шашлык* кебаб* суп* борщ* пицц* бургер* гамбургер* чизбургер* лаваш* донер* шаурм* хотдог* хот-дог* суши ролл* манты норин* кофе кофейн* капучино латте американо чай доставк* фастфуд* кфс макдональдс* старбакс* эвос* бистро',
+  bozor: 'продукт* базар* рынок рынке рынка магазин* супермаркет* маркет* корзинк* макро хавас хлеб* лепешк* молок* кефир* сметан* творог* сыр* масл* яйц* яиц* мяс* фарш* говядин* баранин* куриц* курин* курочк* рыб* колбас* сосиск* рис риса гречк* мук* макарон* сахар* соль соли специ* овощ* фрукт* картош* картофел* лук лука морков* капуст* помидор* огур* перец перц* баклажан* чеснок* зелен* яблок* груш* банан* апельсин* мандарин* лимон* виноград* арбуз* дын* гранат* персик* абрикос* клубник* черешн* хурм* вода воды воду минералк* сок сока сока* кола колу колы кока-кол* кока_кола пепси фант* спрайт* лимонад* напит* пив* вино вина водк* сигарет* конфет* шоколад* печень* торт* морожен* чипс* сладост* орех* семечк* йогурт* сникерс* твикс* порош* памперс* подгузник* салфетк* пакет*',
+  transport: 'такси яндекс* метро автобус* маршрут* трамва* бензин* заправ* топлив* газ_для_машины пропан* метан* машин* авто автомойк* мойк* парков* штраф* шин* аккумулятор* проезд* поезд* самолет* билет* дорог* каршеринг* самокат* техосмотр* страхов* убер*',
+  uy: 'аренд* квартир* квартплат* свет света электричеств* газ газа коммунал* отоплен* мусор* ремонт* мебел* посуд* диван* кроват* стол стул* шкаф* ковер* ковр* холодильник* телевизор* кондиционер* стиральн* пылесос* лампочк* сантехник* электрик* дом дома',
+  aloqa: 'интернет* телефон* связь связи вайфай* вай-фай* wifi билайн* юселл* ucell мобиуз* узмобайл* симк* сим-карт* тариф* подписк* нетфликс* ютуб* премиум* ноутбук* компьютер* планшет* зарядк* зарядник* наушник* чехол* чехл*',
+  salomatlik: 'лекарств* аптек* врач* доктор* больниц* клиник* анализ* стоматолог* зуб* укол* витамин* таблетк* сироп* мазь мази бинт* рентген* узи мрт массаж* очки линз* операци*',
+  kiyim: 'колготк* одежд* обув* рубашк* брюк* штан* джинс* футболк* куртк* пальт* шуб* плать* юбк* кофт* свитер* носк* носок* кроссов* туфл* ботин* сапог* шапк* сумк* шарф* перчатк* пижам* костюм* галстук* кольц* серьг* сережк*',
+  talim: 'учеб* курс курсы курсов репетитор* контракт* книг* тетрад* ручк* школ* садик* детсад* детский_сад университет* институт* урок* экзамен* канцеляр* английск* принтер* распечат*',
+  kongil: 'кино театр* концерт* игра игры игру игров* путешеств* отдых* парк парка парке футбол* бассейн* бильярд* боулинг* караоке музе* цирк* аттракцион* отел* гостиниц* дач*',
+  goza: 'парикмах* барбер* стрижк* мыл* духи крем* шампун* косметик* маникюр* педикюр* спортзал* фитнес* тренажер* зубная_паста зубную_пасту зубная_щетка зубную_щетку дезодорант* помад* бритв* эпиляц*',
+  sovga: 'подар* свадьб* той день_рождения маме мама мамы папе папа брат* сестр* дет* ребен* сын* доч* игруш* благотворит* милостын* садака цвет* букет*',
+  qarz: 'долг* кредит* рассрочк* ипотек*',
+  oylik: 'зарплат* зп аванс* преми* бонус* стипенди* пенси* пособи* оклад*',
+  savdo: 'продал* продаж* выручк* прибыл*',
+};
+const RU_SON = { один: 1, одна: 1, одну: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10, одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14,
+  пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18, девятнадцать: 19, двадцать: 20, тридцать: 30, сорок: 40, пятьдесят: 50, шестьдесят: 60, семьдесят: 70, восемьдесят: 80, девяносто: 90,
+  сто: 100, двести: 200, триста: 300, четыреста: 400, пятьсот: 500, шестьсот: 600, семьсот: 700, восемьсот: 800, девятьсот: 900, полтора: 1.5 };
+const UZ = { tozala, son: SONLAR, birlik: BIRLIK, miqdor: MIQDOR, valyuta: VALYUTA, som: SOM, yakka: /^(ming|million)/, kirim: KIRIM_ANIQ, taxmin: KIRIM_TAXMIN, chiqim: CHIQIM_ANIQ, oldim: ['oldim'],
+  bosh: /^(?:[\s,.:;+\-−–]|va\b)+|[\s,.:;\-−–]+$/gi, kecha: ['kecha', 'kechagi'], bugun: ['bugun', 'bugungi'], avval: q => AVVAL.test(q) };
+const RU = { son: RU_SON,
+  tozala: m => m.replace(/[ʻʼ‘’`´]/g, "'").replace(/пол-?\s?миллиона/gi, '500 тысяч').replace(/(\d) ?- ?(?=(?:тыс|млн|миллион|млрд|миллиард))/giu, '$1 ').replace(/[^\S\n]+/g, ' ').trim(),
+  birlik: /^(?:(тысяч[аиу]?|тыс|т|к|k)|(миллион(?:а|ов)?|млн|лям(?:а|ов)?)|(миллиард(?:а|ов)?|млрд))$/,
+  miqdor: /^(?:шт|штук[аиу]?|кг|кило|килограмм(?:а|ов)?|гр|грамм(?:а|ов)?|л|литр(?:а|ов)?|м|метр(?:а|ов)?|км|человека?|раза?|день|дня|дней|месяц(?:а|ев)?|года?|лет|час(?:а|ов)?|минут[аы]?|гб|мб|пар[аы]?|пач(?:ка|ки|ек)|короб(?:ка|ки|ок)|%)$/,
+  valyuta: /^(?:\$|€|₽|usd|eur|доллар(?:а|ов)?|бакс(?:а|ов)?|евро|руб|рубл(?:ь|я|ей))$/, som: /^(?:сум(?:а|ов|ы)?|сўм|сом(?:а|ов)?)$/, yakka: /^(тысяч|миллион)/,
+  kirim: 'доход приход пришл* поступил* получил* заработал* продал* вернул* дали подарили перевели'.split(' '), taxmin: 'зарплат* зп аванс* преми* бонус* стипенди* пенси* пособи*'.split(' '),
+  chiqim: 'расход* потратил* потрачено заплатил* оплатил* купил* отдал* дал дала ушло ушла перевел перевела'.split(' '), oldim: ['взял', 'взяла', 'занял', 'заняла'],
+  bosh: /^(?:[\s,.:;+\-−–]|(?:и|на|за)(?=\s))+|(?:[\s,.:;\-−–]|\s(?:и|на|за)(?=[\s,.]*$))+$/gi, kecha: ['вчера'], bugun: ['сегодня'], avval: q => /позавчера/i.test(q) };
+let L = UZ;
+/** Gap ruschami? O'zbekcha kirill (минг, ўқғҳ) o'zbekcha bo'lib qoladi. */
+const ruschami = (m, til) => /[а-яё]/i.test(m) && !/[ўқғҳ]|(?<!\p{L})минг/iu.test(m) && (til === 'ru' || /[ыщ]|(?<!\p{L})(тыс|вчера|сегодня|завтра|купил|зарплат|долг|долж|верну|взял|потратил|заплатил)/iu.test(m));
+const oddiy = s => s.toLowerCase().replaceAll("'", '').replaceAll('ё', 'е');
 const tokenlar = m => [...m.matchAll(TOKEN)];
 const oddiylar = m => tokenlar(m).map(t => oddiy(t[0]));
 const mos = (t, k) => t.startsWith(k) && QOSH.test(t.slice(k.length));
 function bor(tok, kalit, aynan) {
   if (kalit.endsWith('!')) { kalit = kalit.slice(0, -1); aynan = true; }
-  const q = kalit.split('_'), n = q.length - 1;
+  const ozak = kalit.endsWith('*'), q = kalit.replaceAll('*', '').split('_'), n = q.length - 1;
   return tok.some((_, i) => i + n < tok.length && q.slice(0, n).every((x, j) => tok[i + j] === x) &&
-    (tok[i + n] === q[n] || !aynan && mos(tok[i + n], q[n])));
+    (tok[i + n] === q[n] || (ozak ? tok[i + n].startsWith(q[n]) : !aynan && L === UZ && mos(tok[i + n], q[n]))));
 }
 function birlik(t) {
-  const m = BIRLIK.exec(t || '');
+  const m = L.birlik.exec(t || '');
   return !m ? 0 : m[1] ? 1e3 : m[2] ? 1e6 : 1e9;
 }
 function son(t, b) {
@@ -47,14 +80,14 @@ function bolak(tok, i) {
     if (tok[j] === 'yarim' && birlik(tok[j + 1])) { j++; y = .5; }
     const b = birlik(tok[j]);
     if (b) return [(son(tok[i], b) + y) * b, b, j + 1];
-    return j < tok.length && MIQDOR.test(tok[j]) ? null : [son(tok[i], 0), 0, j];
+    return j < tok.length && L.miqdor.test(tok[j]) ? null : [son(tok[i], 0), 0, j];
   }
   let jami = 0, j = i;
-  for (; j < tok.length && (Object.hasOwn(SONLAR, tok[j]) || tok[j] === 'yuz' || tok[j] === 'yarim'); j++)
-    jami = tok[j] === 'yuz' ? (jami || 1) * 100 : jami + (tok[j] === 'yarim' ? .5 : SONLAR[tok[j]]);
+  for (; j < tok.length && (Object.hasOwn(L.son, tok[j]) || tok[j] === 'yuz' || tok[j] === 'yarim'); j++)
+    jami = tok[j] === 'yuz' ? (jami || 1) * 100 : jami + (tok[j] === 'yarim' ? .5 : L.son[tok[j]]);
   const b = birlik(tok[j]);
-  if (!b || b === 1e3 && ['k', 'min'].includes(tok[j])) return null;
-  if (j === i && !/^(ming|million)/.test(tok[i])) return null;
+  if (!b || b === 1e3 && ['k', 'min', 'к', 'т'].includes(tok[j])) return null;
+  if (j === i && !L.yakka.test(tok[i])) return null;
   return [(jami || 1) * b, b, j + 1];
 }
 function summalar(tok) {
@@ -69,7 +102,7 @@ function summalar(tok) {
       else if (!b && q >= 1 && q < 1000 && Number.isInteger(q)) { jami += q * Math.floor(bir / 1000); bir = 0; j = k; }
       else break;
     }
-    if (j < tok.length && SOM.test(tok[j])) { aniq = true; j++; }
+    if (j < tok.length && L.som.test(tok[j])) { aniq = true; j++; }
     chiq.push([Math.round(jami), i, j, aniq]);
     i = j;
   }
@@ -77,30 +110,34 @@ function summalar(tok) {
 }
 const boshqa = t => t === KIRIM ? 'boshqa_kirim' : 'boshqa';
 function aniqla(m) {
-  const tok = oddiylar(tozala(m));
+  const tok = oddiylar(L.tozala(m));
   const top = turlar => {
     let eng = 0, kat = null;
     for (const [kod, [, tur, kal]] of Object.entries(KATEGORIYALAR)) if (turlar.includes(tur))
-      for (const k of kal.split(' ')) if (k.length > eng && bor(tok, k)) { eng = k.length; kat = kod; }
+      for (const k of (L === RU ? RU_KAT[kod] || '' : kal).split(' ')) if (k.length > eng && bor(tok, k)) { eng = k.length; kat = kod; }
     return kat;
   };
   let kat = top([KIRIM, CHIQIM, null]), tur;
   const kt = kat && KATEGORIYALAR[kat][1];
   if (tok[0] === '+') tur = KIRIM;
-  else if (['-', '−', '–'].includes(tok[0]) || CHIQIM_ANIQ.some(k => bor(tok, k, true))) tur = CHIQIM;
-  else if (KIRIM_ANIQ.some(k => bor(tok, k, true))) tur = KIRIM;
-  else if (kat === 'qarz') tur = tok.includes('oldim') ? KIRIM : CHIQIM;
-  else if (kt !== CHIQIM && KIRIM_TAXMIN.some(k => bor(tok, k))) tur = KIRIM;
+  else if (['-', '−', '–'].includes(tok[0]) || L.chiqim.some(k => bor(tok, k, true))) tur = CHIQIM;
+  else if (L.kirim.some(k => bor(tok, k, true))) tur = KIRIM;
+  else if (kat === 'qarz') tur = L.oldim.some(x => tok.includes(x)) ? KIRIM : CHIQIM;
+  else if (kt !== CHIQIM && L.taxmin.some(k => bor(tok, k))) tur = KIRIM;
   else tur = kt || CHIQIM;
   if (kt && kt !== tur) kat = top([tur, null]);
   return [tur, kat || boshqa(tur)];
 }
 function izoh(m) {
-  m = m.replace(/^(?:[\s,.:;+\-−–]|va\b)+|[\s,.:;\-−–]+$/gi, '');
+  m = m.replace(L.bosh, '');
   return (m.slice(0, 1).toUpperCase() + m.slice(1)).slice(0, 80);
 }
-function tahlil(matn) {
-  matn = tozala(matn).replace(KARTA, ' ');
+function tahlil(matn, til) {
+  L = ruschami(matn, til) ? RU : UZ;
+  try { return ajrat(matn); } finally { L = UZ; }
+}
+function ajrat(matn) {
+  matn = L.tozala(matn).replace(KARTA, ' ');
   const xato = (x, s = 0) => ({ yozuvlar: [], xato: x, son: s });
   const guruh = []; let kutgan = [];
   for (const b of matn.split(/[\n;]+|,(?!\d)|(?<!\d),/).map(x => x.trim()).filter(Boolean)) {
@@ -113,7 +150,7 @@ function tahlil(matn) {
   for (const b of guruh) {
     const joy = tokenlar(b), tok = joy.map(t => oddiy(t[0]));
     const bosh = i => joy[i].index, oxir = i => joy[i].index + joy[i][0].length;
-    if (tok.some(t => VALYUTA.test(t))) return xato('valyuta');
+    if (tok.some(t => L.valyuta.test(t))) return xato('valyuta');
     const ham = summalar(tok), sum = ham.filter(s => s[3] || s[0] >= ENG_KICHIK);
     if (!sum.length) return xato('kichik', ham[0][0]);
     if (sum.some(s => s[0] > ENG_KATTA)) return xato('katta');
@@ -128,9 +165,9 @@ function tahlil(matn) {
       } else q = (n ? '' : b.slice(0, bosh(bo))) + ' ' + b.slice(oxir(ox - 1), n + 1 < sum.length ? bosh(sum[n + 1][1]) : b.length);
       q = q.replace(/\s+/g, ' ').trim();
       const s = oddiylar(q);
-      if (AVVAL.test(q)) kun = 2;
-      else if (s.includes('kecha') || s.includes('kechagi')) kun = 1;
-      else if (s.includes('bugun') || s.includes('bugungi')) kun = 0;
+      if (L.avval(q)) kun = 2;
+      else if (L.kecha.some(x => s.includes(x))) kun = 1;
+      else if (L.bugun.some(x => s.includes(x))) kun = 0;
       const [tur, kategoriya] = aniqla(q);
       yozuvlar.push({ tur, summa, kategoriya, izoh: izoh(q), kun });
     });
@@ -138,13 +175,13 @@ function tahlil(matn) {
   return { yozuvlar, xato: null, son: 0 };
 }
 // Foydalanuvchi o'rgatgan so'zlar: {nok: 'bozor'}
-const BOSH_SOZ = new Set('kecha kechagi bugun bugungi uchun oldim olindi va ga bilan ta kg kilo dona litr yana edi pul puli berdim toladim ketdi sarfladim xarajat chiqim kirim'.split(' '));
+const BOSH_SOZ = new Set('kecha kechagi bugun bugungi uchun oldim olindi va ga bilan ta kg kilo dona litr yana edi pul puli berdim toladim ketdi sarfladim xarajat chiqim kirim na za ot dlya vchera segodnya kupil kupila potratil potratila zaplatil zaplatila oplatil oplatila rasxod doxod'.split(' '));
 const asosiy = m => oddiylar(tozala(m)).filter(t => /^\p{L}{2,}$/u.test(t) && !BOSH_SOZ.has(t));
 function orgatilgan(m, tur, lugat) {
   for (const t of asosiy(m)) for (const k of Object.keys(lugat))
     if ((t === k || k.length > 2 && mos(t, k)) && KATEGORIYALAR[lugat[k]] && [tur, null].includes(KATEGORIYALAR[lugat[k]][1])) return lugat[k];
   return null;
 }
-return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan, tozala, oddiylar };
+return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan, tozala, oddiylar, ruschami };
 })();
 if (typeof module !== 'undefined') module.exports = Tahlil;

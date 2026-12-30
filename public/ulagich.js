@@ -20,6 +20,8 @@ let yozilmoqda = 0;
 async function yukla() {
   const n = yozilmoqda, d = await sorov('men');
   if (n !== yozilmoqda) return;                          // shu orada yozilgan bo'lsa, eski javobni tashlaymiz
+  // til botda almashgan bo'lsa, ilova ham o'sha tilda qayta ochiladi
+  if (d.til !== TIL && !yukla.til) { yukla.til = true; try { localStorage.til = d.til; if (localStorage.til === d.til) return location.reload(); } catch {} }
   yozuvlar = Object.fromEntries(d.yozuvlar.map(({ id, ...y }) => [id, { ...y, o: false }])); sozlama = d.sozlama; lugat = d.lugat;
   window.QARZLAR = d.qarzlar; dispatchEvent(new Event('qarzlar'));
   tarqat();
@@ -52,6 +54,7 @@ const u = T?.initDataUnsafe?.user || {};
 const user = { id: async () => String(u.id), me: async () => ({ id: String(u.id), name: [u.first_name, u.last_name].filter(Boolean).join(' '), avatarUrl: /^https:\/\//.test(u.photo_url || '') ? u.photo_url : '' }) };
 if (bor) {
   window.claude = { use: async n => n === 'db' ? db : user };
+  window.tilSorov = async til => { await sorov('til', { til }); localStorage.til = til; location.reload(); };
   window.qarzSorov = async d => { yozilmoqda++; try { return await sorov('qarz', d); } finally { yozilmoqda++; await yukla().catch(() => {}); } };
   T.ready(); T.expand();
   try { T.disableVerticalSwipes?.(); } catch {}
