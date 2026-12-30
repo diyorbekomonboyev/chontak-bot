@@ -468,7 +468,12 @@ async function xabar(env, x, asos) {
   if (b === '/qarz') { const j = royxatMatn(m, await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
   if (b === '/hafta') { const t = await haftaMatn(m, env, odam, dushanba(kun()), m.hafta.shu); return yoz(t || `📅 ${m.hafta.shu}\n\n${m.yozuvYoq}`, ochish); }
   if (b === '/takror') { const j = await takrorRoyxat(m, env, odam); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
-  if (b === '/dost') { const j = await dostHavola(m, env, odam); return yoz(j.text, { link_preview_options: { is_disabled: true }, ...j.tugma && { reply_markup: j.tugma } }); }
+  if (b === '/dost') {
+    // avval rasmli tayyor post (forward qilsa tugmasi va havolasi bilan ketadi), keyin bir bosishda yuborish tugmasi
+    const j = await dostHavola(m, env, odam);
+    if (j.url) await tg(env, 'sendPhoto', { chat_id: x.chat.id, photo: `${asos}/reklama-${m.kod}.jpg`, caption: m.dost.reklama(j.url), reply_markup: { inline_keyboard: [[{ text: m.dost.och, url: j.url }]] } });
+    return yoz(j.text, j.tugma && { reply_markup: j.tugma });
+  }
   if (b === '/shartlar') return yoz(m.shart.matn, { reply_markup: { inline_keyboard: [[{ text: m.shart.och, web_app: { url: `${asos}/shartlar?til=${m.kod}` } }]] } });
   if (b === '/statistika') { const t = await statistika(env, odam); if (t) return yoz(t); }
   if (!x.voice) {

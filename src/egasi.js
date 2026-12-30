@@ -44,7 +44,7 @@ export async function dostHavola(m, env, odam) {
   const nom = bot.results[0] && JSON.parse(bot.results[0].qiymat).bot;
   if (!nom) return { text: m.dost.yoq };
   const url = `https://t.me/${nom}?start=d${k.results[0].kod}`;
-  return { text: m.dost.matn(url, n.results[0].n), tugma: { inline_keyboard: [[{ text: m.dost.yubor, url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(m.dost.ulash)}` }]] } };
+  return { url, text: m.dost.matn(n.results[0].n), tugma: { inline_keyboard: [[{ text: m.dost.yubor, url: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(m.dost.ulash)}` }]] } };
 }
 /** Yangi odam havola orqali kelgan bo'lsa yozib qo'yadi va chaqirgan odamga aytadi */
 export async function dostKeldi(env, tg, odam, matn) {

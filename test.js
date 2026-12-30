@@ -197,11 +197,12 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     // hech bir ruscha javobda o'zbekcha matn qolmagan
     for (const [, x] of ch.filter(x => x[1].chat_id === 7 && /[а-я]/i.test(x[1].text || ''))) assert.doesNotMatch(x.text, /so'm|qarz(?!\b)|Muddat|Balans|yozing/);
     // do'st taklifi
-    await hook(msg(21, 600, '/dost')); const hv = xb().text.match(/t\.me\/sinov_bot\?start=(d[0-9a-f]{12})/)[1]; await hook(msg(21, 601, '/dost')); assert.ok(xb().text.includes(hv)); assert.ok(tm().includes('t.me/share/url')); assert.ok(!hv.includes('21') || hv.length === 13);
+    await hook(msg(21, 600, '/dost')); const rk = () => ch.filter(x => x[0] === 'sendPhoto').at(-1)[1], hv = rk().caption.match(/t\.me\/sinov_bot\?start=(d[0-9a-f]{12})/)[1]; await hook(msg(21, 601, '/dost')); assert.ok(rk().caption.includes(hv)); assert.ok(rk().reply_markup.inline_keyboard[0][0].url.endsWith(hv)); assert.ok(rk().caption.length < 1024); assert.ok(decodeURIComponent(tm()).includes(hv) && decodeURIComponent(tm()).includes('🎙'));
+    for (const t of ['uz', 'ru']) assert.equal((await fetch(`${A}/reklama-${t}.jpg`)).headers.get('content-type'), 'image/jpeg'); assert.ok(tm().includes('t.me/share/url')); assert.ok(!hv.includes('21') || hv.length === 13);
     const uch = n => ch.filter(x => x[1].chat_id === n && /yangi do'st/.test(x[1].text)).map(x => x[1].text);
     await hook(msg(22, 602, '/start ' + hv)); await hook(msg(22, 602, '/start ' + hv)); await hook(msg(21, 603, '/start ' + hv)); await hook(msg(13, 604, '/start ' + hv)); await hook(msg(23, 605, '/start d000000000000')); await hook(msg(24, 606, '/start ' + hv));
-    assert.equal(uch(21).length, 2); assert.match(uch(21)[1], /Jami: 2/); await hook(msg(21, 607, '/dost')); assert.match(xb().text, /kelgan do'stlar: 2/);
-    await hook(bos(24, 'hammasi')); await hook(msg(21, 608, '/dost')); assert.match(xb().text, /kelgan do'stlar: 1/);
+    assert.equal(uch(21).length, 2); assert.match(uch(21)[1], /Jami: 2/); await hook(msg(21, 607, '/dost')); assert.match(xb().text, /orqali kelganlar: 2/);
+    await hook(bos(24, 'hammasi')); await hook(msg(21, 608, '/dost')); assert.match(xb().text, /orqali kelganlar: 1/);
     // shartlar
     await hook(msg(22, 610, '/shartlar')); assert.ok(tm().includes('/shartlar?til=uz')); const sh = await (await fetch(A + '/shartlar')).text(); assert.match(sh, /Foydalanish shartlari/); assert.match(sh, /Условия использования/); await hook(bos(22, 'tl:uz')); assert.match(xb().text, /\/shartlar/); await hook(bos(22, 'bs'));
     // savol: odam -> egasi -> odam
@@ -214,7 +215,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     // statistika faqat egasiga; ADMIN_ID yo'q bo'lsa faqat so'raganning o'z raqami
     const eg = await import('./src/egasi.js'); assert.match(await eg.statistika({}, 77), /ADMIN_ID[\s\S]*\n77$/); assert.equal(await eg.statistika({ ADMIN_ID: 'x' }, 77).then(t => /Jami/.test(t)), false); assert.equal(await eg.aloqa({ aloqa: { yoq: 'yoq' } }, {}, null, 77, {}, 'salom', true), 'yoq');
     await hook(msg(22, 650, '/statistika')); assert.doesNotMatch(songi(22).text, /Jami odam|Telegram raqamingiz/); await hook(msg(20, 651, '/statistika')); assert.match(songi(20).text, /Jami odam: \d+[\s\S]*Qaytganlar: bir haftadan oldin kelgan \d+ odamdan \d+[\s\S]*taklifi bilan kelgan: 1 \(1 kishi/);
-    await hook(msg(7, 660, '/dost')); assert.match(songi(7).text, /Пригласите друга/); await hook(msg(7, 661, '/aloqa')); await hook(msg(7, 662, '/shartlar')); assert.ok(tm().includes('til=ru')); await hook(bos(21, 'hammasi'));
+    await hook(msg(7, 660, '/dost')); assert.match(songi(7).text, /Пришло по вашей ссылке: 0/); assert.match(rk().caption, /зарплата/); assert.ok(rk().photo.endsWith('-ru.jpg')); await hook(msg(7, 661, '/aloqa')); await hook(msg(7, 662, '/shartlar')); assert.ok(tm().includes('til=ru')); await hook(bos(21, 'hammasi'));
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });
     console.log('Hamma sinovdan o\'tdi');
   } catch (e) { kod = 1; console.error(e, '\n', log.slice(-1500)); }
