@@ -6,16 +6,18 @@ const SOZ = new RegExp('^(?:' + [
 ].join('|') + ')$');
 const YOQ = /^(?:0|nol|yo'?q|pulim yo'?q|hech narsa|hech qancha|ноль|нет|нету|ничего|нет денег|денег нет)$/;
 const sozlar = s => s.toLowerCase().replaceAll("'", '').match(/\p{L}+/gu) || [];
-/** kutilyapti - savol berilgan. null: balans haqida emas; {s} yoki {kichik} */
+const YOQ_USD = /^(?:(?:0|nol|ноль)\s*(?:\$|dollar|доллар(?:ов)?)|\$\s*0)$/;
+/** kutilyapti - savol berilgan. null: balans haqida emas; {kichik} yoki {s: so'm, u: sent}; aytilmagan valyuta yozilmaydi */
 export function balansTahlil(xom, til, kutilyapti) {
   const t = xom.replace(/[ʻʼ‘’`´]/g, "'").replace(/[\s.!]+$/, '').trim();
   const boshi = /^\/?(?:balans(?:im)?|баланс)(?!\p{L})[\s:=–-]*/iu, aytilgan = boshi.test(t), q = t.replace(boshi, '');
   if (!kutilyapti && !aytilgan || !q) return null;
   if (YOQ.test(q.toLowerCase())) return { s: 0 };
+  if (YOQ_USD.test(q.toLowerCase())) return { u: 0 };
   const n = Tahlil.tahlil(q, til);
   if (n.xato === 'kichik') return sozlar(q).every(x => SOZ.test(x)) ? { kichik: n.son } : null;
   if (n.xato || !n.yozuvlar.every(y => sozlar(y.izoh).every(x => SOZ.test(x)))) return null;
-  const s = n.yozuvlar.reduce((a, y) => a + y.summa, 0);
+  const yig = p => { const y = n.yozuvlar.filter(y => (y.p || '') === p); return y.length ? y.reduce((a, x) => a + x.summa, 0) : undefined; }, s = yig(''), u = yig('usd');
   if (s < 1000 && !/so'?m|сум/i.test(q)) return { kichik: s };
-  return s <= 1e12 ? { s } : null;
+  return s > 1e12 || u > 1e12 ? null : { ...s !== undefined && { s }, ...u !== undefined && { u } };
 }

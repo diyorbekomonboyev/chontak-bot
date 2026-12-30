@@ -34,7 +34,7 @@ const T = [
 ];
 for (const [m, r] of T) { let x; try { x = qarzTahlil(m, B, OCH); assert.deepEqual(x?.amallar?.map(k), r); } catch (e) { console.log('XATO', m, JSON.stringify(x), 'kutilgan', JSON.stringify(r)); process.exitCode = 1; } }
 for (const m of ["obed 35 ming", "do'konga 200 ming qaytardi", "kredit 1 mln to'ladim", "Vali 200 ming qaytardi", "telefon puli to'ladim 50 ming", "Olimga 50 ming berdim"]) if (qarzTahlil(m, B, OCH)) { console.log('ORTIQCHA', m, JSON.stringify(qarzTahlil(m, B, OCH))); process.exitCode = 1; }
-for (const [m, x] of [["qarz oldim 1 mln", 'kim'], ["Olim 500 ming qarz", 'yon'], ["Olimga qarz berdim", 'summa'], ["Olim qarzining yarmini qaytardi", 'qancha'], ["Olimga 35 qarz berdim", 'kichik'], ["Olimga 100 dollar qarz berdim", 'valyuta'],
+for (const [m, x] of [["qarz oldim 1 mln", 'kim'], ["Olim 500 ming qarz", 'yon'], ["Olimga qarz berdim", 'summa'], ["Olim qarzining yarmini qaytardi", 'qancha'], ["Olimga 35 qarz berdim", 'kichik'], ["Olimga 100 evro qarz berdim", 'valyuta'],
   ["Olimga 5 ming qarz berdim 3-yanvargacha, Anvarga 6 ming 9-yanvargacha", 'sana']]) { const r = qarzTahlil(m, B, OCH); if (r?.xato !== x) { console.log('XATO', m, JSON.stringify(r)); process.exitCode = 1; } }
 for (const m of ['qarzlar', 'qarzlarim', 'Qarzlarimni ko\'rsat']) if (!qarzTahlil(m, B, OCH)?.royxat) { console.log('ROYXAT', m, JSON.stringify(qarzTahlil(m, B, OCH))); process.exitCode = 1; }
 assert.equal(qarzTahlil(T[21][0], B, OCH).amallar[0].d, '2026-12-05');

@@ -5,7 +5,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const OY = 'Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' ').map(TR);
 const NB = '\u00a0';
-const pul = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, NB) + NB + TR("so'm");
+const guruhla = n => String(n).replace(/\B(?=(\d{3})+$)/g, NB);
+// p='usd' bo'lsa n sentda
+const pul = (n, p) => (n < 0 ? '−' : '') + (p === 'usd' ? '$' + guruhla(Math.floor(Math.abs(n) / 100)) + (n % 100 ? '.' + ikki(Math.abs(n) % 100) : '') : guruhla(Math.abs(n)) + NB + TR("so'm"));
 const ikki = n => String(n).padStart(2, '0');
 const sanaYoz = d => `${d.getFullYear()}-${ikki(d.getMonth() + 1)}-${ikki(d.getDate())}`;
 const kunOldin = n => { const d = new Date(); d.setDate(d.getDate() - n); return sanaYoz(d); };
@@ -32,10 +34,11 @@ const BELGI = {
   oylik: 'M3 8h18v12H3zM8 8V4h8v4M3 13h18',
   savdo: 'M3 17l6-6 4 4 8-9M15 6h6v6',
   boshqa_kirim: 'M12 4v16M4 12h16',
+  valyuta: 'M12 3v18M16.5 7.5C16 5.800 14.200 5 12 5c-2.500 0-4.500 1.200-4.500 3.400 0 4.700 9.500 2.400 9.500 7.200 0 2.200-2.200 3.400-5 3.400-2.600 0-4.600-1-5-3',
   boshqa: 'M5 12h.01M12 12h.01M19 12h.01',
 };
 const belgiSvg = k => `<svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="${Object.hasOwn(BELGI, k) ? BELGI[k] : BELGI.boshqa}"/></svg>`;
-let bolim = 'yozuv';
+let bolim = 'yozuv', valyuta = '';                          // valyuta: hisobotda qaysi pul ko'rinyapti
 let oylar = {}, tayyor = false, oy = kunOldin(0).slice(0, 7), tanlangan = null, tahrirda = null, kol = null;
 
 // --- saqlash: har oy bitta hujjat, {y: {id: yozuv}}; o'chirilgani o=true bo'lib qoladi ---
@@ -60,17 +63,26 @@ function hammasi() {
 }
 
 // --- ko'rsatish ---
-const jami = (y, t) => y.reduce((a, v) => a + (v.t === t ? v.s : 0), 0);
+const jami = (y, t, p = '') => y.reduce((a, v) => a + (v.t === t && (v.p || '') === p ? v.s : 0), 0);
 function chiz() {
-  const h = hammasi(), y = h.filter(v => v.d.startsWith(oy)), k = jami(y, 'kirim'), c = jami(y, 'chiqim');
+  const h = hammasi(), y = h.filter(v => v.d.startsWith(oy));
   const bugun = kunOldin(0);
   $('oynomi').textContent = `${OY[+oy.slice(5) - 1]} ${oy.slice(0, 4)}`;
   $('key').disabled = oy >= bugun.slice(0, 7);
   if (!tayyor && !h.length) return;
   $('balans').textContent = pul((window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim'));
-  $('kir').textContent = pul(k); $('chi').textContent = pul(c);
+  // dollar so'mga qo'shilmaydi, alohida qatorda turadi
+  const bu = (window.BOSHLANGICH_U || 0) + jami(h, 'kirim', 'usd') - jami(h, 'chiqim', 'usd');
+  $('balansu').textContent = pul(bu, 'usd'); $('balansu').hidden = !bu && !h.some(v => v.p);
+  for (const [id, t] of [['kir', 'kirim'], ['chi', 'chiqim']]) {
+    const s = jami(y, t), u = jami(y, t, 'usd');
+    $(id).textContent = pul(s); $(id + 'u').textContent = pul(u, 'usd'); $(id + 'u').hidden = !u;
+  }
   $('bosh').hidden = y.length > 0; $('q').hidden = !y.length;
-  $('hisobot').innerHTML = hisobot(y, k, c);
+  const usdBor = y.some(v => v.p), somBor = y.some(v => !v.p);
+  if (!usdBor) valyuta = ''; else if (!somBor) valyuta = 'usd';
+  const yv = y.filter(v => (v.p || '') === valyuta);
+  $('hisobot').innerHTML = (usdBor && somBor ? `<div class="fonlar val" role="group" aria-label="${TR('Valyuta')}">${[['', "So'm"], ['usd', 'Dollar']].map(([p, n]) => `<button type="button" data-val="${p}" aria-pressed="${p === valyuta}">${TR(n)}</button>`).join('')}</div>` : '') + hisobot(yv, jami(yv, 'kirim', valyuta), jami(yv, 'chiqim', valyuta));
   const q = $('q').value.trim().toLowerCase();
   const kor = y.filter(v => !q || (v.i + ' ' + nomi(v.k)).toLowerCase().includes(q));
   $('royxat').innerHTML = kunlar(kor) || (y.length ? '<p style="padding-top:16px">' + TR('Mos yozuv topilmadi.') + '</p>' : '');
@@ -81,7 +93,7 @@ function kunlar(y) {
   const bugun = kunOldin(0), kecha = kunOldin(1), g = {};
   for (const v of [...y].sort((a, b) => b.d.localeCompare(a.d) || b.v - a.v)) (g[v.d] ??= []).push(v);
   return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? TR('Bugun') : d === kecha ? TR('Kecha') : kunNomi(d)}</h3><div class="guruh">` +
-    r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s)}</b><small>${esc(nomi(v.k))}</small></button>`).join('') + '</div>').join('');
+    r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s, v.p)}</b><small>${esc(nomi(v.k))}</small></button>`).join('') + '</div>').join('');
 }
 const foiz = (s, j) => { const f = s / j * 100; return f < 1 ? TR('1% dan kam') : f > 99 && f < 100 ? '99%' : Math.round(f) + '%'; };
 function hisobot(y, k, c) {
@@ -92,7 +104,7 @@ function hisobot(y, k, c) {
   const tan = tanlangan && g[tanlangan];
   const royxat = (t, sar, j) => {
     const r = Object.values(g).filter(v => v.t === t).sort((a, b) => b.s - a.s);
-    return !r.length ? '' : `<h3>${sar}</h3><div class="guruh">` + r.map(v => `<button class="qator kat" data-k="${esc(v.kod)}" aria-pressed="${v === tan}" style="--c:${rang(v.k, t)}"><i>${belgiSvg(v.k)}</i><span>${esc(nomi(v.k))}</span><b>${pul(v.s)}</b><small>${foiz(v.s, j)}</small></button>`).join('') + '</div>';
+    return !r.length ? '' : `<h3>${sar}</h3><div class="guruh">` + r.map(v => `<button class="qator kat" data-k="${esc(v.kod)}" aria-pressed="${v === tan}" style="--c:${rang(v.k, t)}"><i>${belgiSvg(v.k)}</i><span>${esc(nomi(v.k))}</span><b>${pul(v.s, valyuta)}</b><small>${foiz(v.s, j)}</small></button>`).join('') + '</div>';
   };
   let doira = '';
   if (c) {
@@ -102,11 +114,11 @@ function hisobot(y, k, c) {
     if (qolgan.length) b.push({ s: qolgan.reduce((a, v) => a + v.s, 0), r: 'var(--qol)', kod: qolgan.length === 1 ? qolgan[0].kod : '', n: qolgan.map(v => nomi(v.k)).join(', '), on: qolgan.includes(tan) });
     let o = 0;
     const yoy = b.map(v => {
-      const l = v.s / c * U, kor = b.length === 1 ? U : Math.max(l - 1, .6), m = `<circle cx="50" cy="50" r="${R}" class="${v.on ? 'on' : ''}" data-k="${esc(v.kod)}" style="stroke:${v.r}" stroke-dasharray="${kor} ${U}" stroke-dashoffset="${-o}"><title>${esc(v.n)}: ${pul(v.s)}, ${foiz(v.s, c)}</title></circle>`;
+      const l = v.s / c * U, kor = b.length === 1 ? U : Math.max(l - 1, .6), m = `<circle cx="50" cy="50" r="${R}" class="${v.on ? 'on' : ''}" data-k="${esc(v.kod)}" style="stroke:${v.r}" stroke-dasharray="${kor} ${U}" stroke-dashoffset="${-o}"><title>${esc(v.n)}: ${pul(v.s, valyuta)}, ${foiz(v.s, c)}</title></circle>`;
       o += l; return m;
     }).join('');
     const x = tan && tan.t === 'chiqim' ? tan : null;
-    doira = `<div class="doira ${x ? 'tan' : ''}"><svg viewBox="0 0 100 100" role="img" aria-label="${TR("Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor")}">${yoy}</svg><div class="orta">${x ? `${esc(nomi(x.k))}<b>${pul(x.s)}</b>${foiz(x.s, c)}` : `${TR('Jami chiqim')}<b>${pul(c)}</b>`}</div></div>`;
+    doira = `<div class="doira ${x ? 'tan' : ''}"><svg viewBox="0 0 100 100" role="img" aria-label="${TR("Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor")}">${yoy}</svg><div class="orta">${x ? `${esc(nomi(x.k))}<b>${pul(x.s, valyuta)}</b>${foiz(x.s, c)}` : `${TR('Jami chiqim')}<b>${pul(c, valyuta)}</b>`}</div></div>`;
   }
   return doira + (tan ? `<h3>${esc(nomi(tan.k))}: ${TR('yozuvlari')}</h3><button id="hamma">${TR("Hammasini ko'rsatish")}</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
     royxat('chiqim', TR('Nimaga ketdi'), c) + royxat('kirim', TR('Qayerdan keldi'), k);
@@ -135,7 +147,7 @@ function xabar(matn, xato = false, tugmalar = []) {
 const saqlanmadi = e => xabar(e?.code === 'quota_exceeded' ? TR("Saqlanmadi: joy to'lgan.") : TR("Saqlanmadi. Internetni tekshirib, qayta urinib ko'ring."), true);
 
 // --- yozish ---
-const XATO = { summa_yoq: 'Summani topa olmadim. Masalan: obed 35 ming', valyuta: "Hozircha faqat so'mda hisoblayman. Summani so'mda yozing.",
+const XATO = { summa_yoq: 'Summani topa olmadim. Masalan: obed 35 ming', valyuta: "So'm va dollarni tushunaman. Masalan: telefon 100 dollar",
   katta: 'Summa juda katta chiqdi, tekshirib qayta yozing.' };
 async function yoz(matn) {
   if (!matn.trim()) return;
@@ -150,7 +162,7 @@ async function yoz(matn) {
   const qism = {}, vaqt = Date.now();
   n.yozuvlar.forEach((y, i) => {
     const d = kunOldin(y.kun), id = vaqt.toString(36) + Math.random().toString(36).slice(2, 7) + i;
-    (qism[d.slice(0, 7)] ??= {})[id] = { t: y.tur, s: y.summa, k: y.kategoriya, i: y.izoh, d, v: vaqt + i, o: false };
+    (qism[d.slice(0, 7)] ??= {})[id] = { t: y.tur, s: y.summa, k: y.kategoriya, i: y.izoh, d, v: vaqt + i, o: false, p: y.p || '' };
   });
   $('matn').value = '';
   xabar(TR('Saqlanmoqda…'));
@@ -159,7 +171,7 @@ async function yoz(matn) {
   oy = Object.keys(qism).sort().pop(); tanlangan = null; $('q').value = '';
   chiz();
   const b = n.yozuvlar[0];
-  xabar(n.yozuvlar.length > 1 ? `${n.yozuvlar.length} ${TR('ta yozuv saqlandi')}` : `${TR('Saqlandi')}: ${b.tur === 'kirim' ? '+' : '−'}${pul(b.summa)}, ${nomi(b.kategoriya)}`,
+  xabar(n.yozuvlar.length > 1 ? `${n.yozuvlar.length} ${TR('ta yozuv saqlandi')}` : `${TR('Saqlandi')}: ${b.tur === 'kirim' ? '+' : '−'}${pul(b.summa, b.p)}, ${nomi(b.kategoriya)}`,
     false, [[TR('Bekor qilish'), () => belgi(qism, true)]]);
 }
 async function belgi(qism, o) {
@@ -176,8 +188,9 @@ function katlar(tur, tanla) {
   if (!$('ekat').value) $('ekat').value = boshqa(tur);
 }
 function och(v, q) {
-  tahrirda = v; q ??= { s: pul(v.s).split(NB).slice(0, -1).join(' '), i: v.i, t: v.t, k: v.k, d: v.d };
+  tahrirda = v; q ??= { s: v.p ? String(v.s / 100) : guruhla(v.s).replaceAll(NB, ' '), i: v.i, t: v.t, k: v.k, d: v.d };
   $('esumma').value = q.s; $('eizoh').value = q.i; $('etur').value = q.t; katlar(q.t, q.k); $('esana').value = q.d;
+  $('esn').textContent = TR(v.p ? 'Summa, dollar' : "Summa, so'm"); $('esumma').inputMode = v.p ? 'decimal' : 'numeric';
   $('exato').textContent = '';
   if (!$('d').open) $('d').showModal();
 }
@@ -187,10 +200,10 @@ $('d').onclose = () => tahrirda = null;
 $('ochir').onclick = () => { const v = tahrirda; $('d').close(); belgi({ [v.d.slice(0, 7)]: { [v.id]: 1 } }, true); };
 $('ef').onsubmit = async e => {
   e.preventDefault();
-  const v = tahrirda, x = $('esumma').value.trim(), s = /^\d[\d\s]*$/.test(x) ? +x.replace(/\s/g, '') : 0, d = $('esana').value;
+  const v = tahrirda, x = $('esumma').value.trim(), s = v.p ? /^\d[\d\s]*([.,]\d{1,2})?$/.test(x) ? Math.round(+x.replace(/\s/g, '').replace(',', '.') * 100) : 0 : /^\d[\d\s]*$/.test(x) ? +x.replace(/\s/g, '') : 0, d = $('esana').value;
   if (!(s > 0 && s <= 1e11)) return $('exato').textContent = TR("Summani faqat raqam bilan yozing, masalan 35000.");
   if (!d) return $('exato').textContent = TR('Sanani tanlang.');
-  const yangi = { t: $('etur').value, s, k: $('ekat').value, i: $('eizoh').value.trim(), d, v: v.v, o: false };
+  const yangi = { t: $('etur').value, s, k: $('ekat').value, i: $('eizoh').value.trim(), d, v: v.v, o: false, p: v.p || '' };
   try {
     await saqla(d.slice(0, 7), { [v.id]: yangi });
     if (d.slice(0, 7) !== v.d.slice(0, 7)) await saqla(v.d.slice(0, 7), { [v.id]: { o: true } });
@@ -270,7 +283,8 @@ const ochYozuv = e => { const b = e.target.closest('.yoz'), v = b && hammasi().f
 $('royxat').onclick = ochYozuv;
 $('hisobot').onclick = e => {
   const b = e.target.closest('[data-k]');
-  if (e.target.id === 'hamma') tanlangan = null;
+  if (e.target.dataset.val !== undefined) { valyuta = e.target.dataset.val; tanlangan = null; }
+  else if (e.target.id === 'hamma') tanlangan = null;
   else if (b?.dataset.k) tanlangan = tanlangan === b.dataset.k ? null : b.dataset.k;
   else return ochYozuv(e);
   chiz(); document.querySelector('main').scrollTop = 0;

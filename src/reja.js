@@ -19,6 +19,7 @@ export function limitTahlil(xom, til) {
   if (n.xato === 'kichik') return { xato: 'kichik', son: n.son };
   if (n.xato || n.yozuvlar.length !== 1) return { xato: 'summa' };
   const y = n.yozuvlar[0];
+  if (y.p) return { xato: 'dollar' };                         // limit faqat so'mda
   if (y.summa < 1000) return { xato: 'kichik', son: y.summa };
   if (!k && sozlar(y.izoh).every(x => JAMI.test(x))) k = 'jami';
   k ||= y.tur === 'chiqim' && !['boshqa', 'qarz'].includes(y.kategoriya) && y.kategoriya;

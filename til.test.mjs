@@ -15,7 +15,7 @@ let x = 0; const xato = (...a) => { x++; console.log(...a); };
 for (const [m, ...k] of T) { const y = Tahlil.tahlil(m, 'ru').yozuvlar[0] || {}, r = [y.tur, y.summa, y.kategoriya, y.izoh, y.kun]; k[4] ??= 0; if (JSON.stringify(r) !== JSON.stringify(k)) xato(m, r, k); }
 const kop = Tahlil.tahlil('обед 35 тысяч и такси 20 тысяч, хлеб 8000', 'ru').yozuvlar.map(y => [y.summa, y.kategoriya, y.izoh]);
 if (JSON.stringify(kop) !== '[[35000,"ovqat","Обед"],[20000,"transport","Такси"],[8000,"bozor","Хлеб"]]') xato(kop);
-for (const [m, k] of [['обед 35', 'kichik'], ['обед 10 долларов', 'valyuta'], ['привет', 'summa_yoq']]) if (Tahlil.tahlil(m, 'ru').xato !== k) xato(m, Tahlil.tahlil(m, 'ru'));
+for (const [m, k] of [['обед 35', 'kichik'], ['обед 10 евро', 'valyuta'], ['привет', 'summa_yoq']]) if (Tahlil.tahlil(m, 'ru').xato !== k) xato(m, Tahlil.tahlil(m, 'ru'));
 if (Tahlil.tahlil('обед 35 тысяч').yozuvlar[0].izoh !== 'Обед') xato('til tanlanmagan');
 const O = [{ id: '1', b: 'b', ism: 'Олим' }, { id: '2', b: 'o', ism: 'Анвар' }, { id: '3', b: 'b', ism: 'Malika' }], B = '2026-12-30';
 const Y = (b, ism, s, m = null, naqd = true) => ['yangi', b, ism, s, m, naqd], Q = (b, ism, s, id) => ['qaytish', b, ism, s, id];

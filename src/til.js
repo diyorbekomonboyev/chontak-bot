@@ -3,20 +3,25 @@ import Tahlil from '../public/tahlil.js';
 import { farq } from './qarz.js';
 const KAT = Tahlil.KATEGORIYALAR;
 const RU_KAT = { ovqat: 'Еда', bozor: 'Продукты', transport: 'Транспорт', uy: 'Дом и коммунальные', aloqa: 'Связь и интернет', salomatlik: 'Здоровье', kiyim: 'Одежда', talim: 'Учёба', kongil: 'Развлечения', goza: 'Красота и спорт',
-  sovga: 'Подарки и семья', qarz: 'Долг', oylik: 'Зарплата', savdo: 'Продажи и прибыль', boshqa_kirim: 'Другой доход', boshqa: 'Другое' };
+  sovga: 'Подарки и семья', qarz: 'Долг', oylik: 'Зарплата', savdo: 'Продажи и прибыль', boshqa_kirim: 'Другой доход', valyuta: 'Обмен валюты', boshqa: 'Другое' };
 const raqam = n => (n < 0 ? '−' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
+const dollar = n => (n < 0 ? '−' : '') + '$' + raqam(Math.floor(Math.abs(n) / 100)) + (n % 100 ? '.' + String(Math.abs(n) % 100).padStart(2, '0') : '');   // n - sent
 export const kun = (oldin = 0) => new Date(Date.now() + 5 * 3600e3 - oldin * 86400e3).toISOString().slice(0, 10);   // Toshkent
 const sana = d => d.split('-').reverse().join('.');
 const kunlar = n => n % 10 === 1 && n % 100 !== 11 ? 'день' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'дня' : 'дней';
 
 const uz = {
-  kod: 'uz', pul: n => raqam(n) + " so'm", nomi: k => Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa',
+  kod: 'uz', va: 'va', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + " so'm", nomi: k => Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa',
   yordam: `Menga oddiy qilib yozing, o'zim hisoblab boraman:
 
 ✍️ obed 35 ming
 ✍️ kecha bozorlik 1 mln 200 ming
 ✍️ non 8000, sut 14 ming
 ✍️ oylik tushdi 6 mln
+
+💵 Dollar so'mdan alohida yuradi:
+• telefon 100 dollar
+• 100 dollar sotdim 1 260 000 so'mga
 
 🤝 Qarzlar:
 • Olimga 500 ming qarz berdim, 15-yanvargacha
@@ -48,12 +53,13 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   balansSor: "💰 Hozir qancha pulingiz bor? Naqd va kartadagisini qo'shib yozing, masalan: 2 mln",
   balansBir: b => `Hisobingizda ${b} ko'rinyapti, lekin boshida qancha pulingiz borligini bilmayman.`,
   balansKichik: n => `${n} so'mmi yoki ${n} mingmi? Aniq qilib yozing, masalan: ${n || 500} ming`,
-  maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln" },
+  maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln" },
+  ayir: { sotildi: u => `${u} sotildi`, olindi: u => `${u} sotib olindi`, kurs: 'Kurs', som: "Necha so'mga ekanini ham yozing, shunda ikkala hisobingiz to'g'ri chiqadi. Masalan: 100 dollar sotdim 1 260 000 so'mga", xatoKurs: "Kurs g'alati chiqdi, hech narsa yozmadim. Summani tekshirib qayta yozing. Masalan: 100 dollar sotdim 1 260 000 so'mga" },
   katSor: 'Qaysi kategoriya?', eslabQol: (i, k) => `Eslab qoldim: "${i}" endi ${k}`,
   kechki: '🌙 Bugun hech narsa yozmadingiz. Pul ketgan bo\'lsa, unutmasdan yozib qo\'ying. Masalan: obed 35 ming',
   eslYoq: "🔕 Kechki eslatma o'chirilgan.", eslBor: "🔔 Kechki eslatma yoqilgan. Bir kun hech narsa yozmasangiz, soat 20:00 dan keyin eslataman.",
   til: "🇺🇿 Til: o'zbekcha",
-  xato: { summa_yoq: 'Summani topa olmadim. Masalan, bunday yozing: obed 35 ming', valyuta: "Hozircha faqat so'mda hisoblayman. Summani so'mda yozing.", katta: 'Summa juda katta chiqdi. Tekshirib qayta yozing.',
+  xato: { summa_yoq: 'Summani topa olmadim. Masalan, bunday yozing: obed 35 ming', valyuta: "So'm va dollarni tushunaman. Summani yoniga yozing, masalan: telefon 100 dollar", katta: 'Summa juda katta chiqdi. Tekshirib qayta yozing.',
     qancha: 'Qancha qaytganini summa bilan yozing. Masalan: Olim 200 ming qaytardi', kim: 'Kim bilan ekanini ham yozing. Masalan: Olimga 500 ming qarz berdim',
     yon: "Kim kimga qarz ekanini tushunmadim. Shunday yozing:\n• Olimga 500 ming qarz berdim\n• Olimdan 500 ming qarz oldim\n• Olim 200 ming qaytardi",
     summa: 'Qancha ekanini ham yozing. Masalan: Olimga 500 ming qarz berdim', sana: 'Har bir qarzni alohida xabarda yozing, muddatlari aralashib ketmasin.' },
@@ -64,14 +70,14 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   limit: {
     sar: '🎯 Shu oygi limitlar', jami: 'Hamma chiqim', qoldi: s => `${s} qoldi`, oshdi: s => `${s} oshib ketdi`, qoyildi: "🎯 Limit qo'yildi", aytaman: '80 foizga yetganda ogohlantiraman.', ochdi: k => `🎯 Limit o'chirildi: ${k}`, topilmadi: k => `Bunday limit yo'q: ${k}`,
     yoq: "🎯 Hali limit yo'q.\n\nBir oyda bir narsaga qancha sarflashni belgilang, yaqinlashsangiz ogohlantiraman. Shunday yozing:\n• ovqatga limit 1 mln\n• oylik limit 5 mln", qaysi: 'Nimaga limit qo\'yamiz?', qancha: k => `${k}: bir oyga qancha?\nBoshqa summa bo'lsa, shunday yozing: ${k.toLowerCase()} limit 750 ming`,
-    kat: "Qaysi kategoriya ekanini tushunmadim. Shunday yozing: ovqatga limit 1 mln. Yoki tugmadan tanlang:", summa: "Summani ham yozing. Masalan: ovqatga limit 1 mln", yaqin: (k, f) => `⚠️ ${k}: oylik limitning ${f} foizi ishlatildi`, tugadi: k => `🔴 ${k}: oylik limitdan oshdi`, toldi: k => `🔴 ${k}: oylik limit tugadi`,
+    kat: "Qaysi kategoriya ekanini tushunmadim. Shunday yozing: ovqatga limit 1 mln. Yoki tugmadan tanlang:", summa: "Summani ham yozing. Masalan: ovqatga limit 1 mln", dollar: "Limit hozircha faqat so'mda bo'ladi. Masalan: ovqatga limit 1 mln", yaqin: (k, f) => `⚠️ ${k}: oylik limitning ${f} foizi ishlatildi`, tugadi: k => `🔴 ${k}: oylik limitdan oshdi`, toldi: k => `🔴 ${k}: oylik limit tugadi`,
     qosh: "➕ Limit qo'yish", och: k => `✕ ${k}` },
   takror: {
     sar: "🔁 Har oygi to'lovlar", kun: k => `Har oy ${k}-kuni`, birinchi: d => `Birinchi marta ${d} kuni so'rayman.`, qoshildi: "🔁 Eslab qoldim", ochdi: "🔁 O'chirildi", topilmadi: "Bu to'lov ro'yxatda yo'q",
     yoq: "🔁 Hali har oygi to'lov yo'q.\n\nKuni kelganda o'zim so'rayman, siz faqat tugmani bosasiz. Shunday yozing:\n• har oy 5-sanada ijara 2 mln\n• har oy 10-sanada internet 150 ming", xatoKun: "Kun 1 dan 31 gacha bo'lsin. Masalan: har oy 5-sanada ijara 2 mln", bitta: "Har bir to'lovni alohida yozing. Masalan: har oy 5-sanada ijara 2 mln",
     sora: (i, s, t) => t === 'kirim' ? `🔁 Bugun kelishi kerak: ${i}, ${s}. Keldimi?` : `🔁 Bugun to'lov kuni: ${i}, ${s}. To'ladingizmi?`, ha: t => t === 'kirim' ? '✅ Ha, keldi' : "✅ Ha, to'ladim", ertaga: "Yo'q, ertaga so'ra", otkaz: "Bu oy yo'q", ertagaOk: i => `🔁 ${i}: ertaga yana so'rayman.`, otkazOk: i => `🔁 ${i}: keyingi oy so'rayman.` },
   excel: { nom: 'chontak', izoh: '📄 Hamma yozuvlaringiz. Telefonda Excel, Google Jadvallar yoki Numbers bilan ochiladi.', yoq: "Hali yozuv yo'q, Excel qiladigan narsa ham yo'q. Masalan yozing: obed 35 ming", xato: 'Faylni yubora olmadim. Birozdan keyin qayta /excel yozing.',
-    varaq: ['Yozuvlar', 'Qarzlar'], ustun: ['Sana', 'Kategoriya', 'Izoh', 'Kirim', 'Chiqim'], qarz: ['Kim', 'Kim qarz', 'Summa', 'Qoldi', 'Muddat'], kim: { b: 'Sizga qarz', o: 'Siz qarzsiz' } },
+    varaq: ['Yozuvlar', 'Qarzlar'], ustun: ['Sana', 'Kategoriya', 'Izoh', "Kirim, so'm", "Chiqim, so'm"], dollar: ['Kirim, $', 'Chiqim, $'], qarz: ['Kim', 'Kim qarz', 'Summa', 'Qoldi', 'Muddat'], kim: { b: 'Sizga qarz', o: 'Siz qarzsiz' } },
   t: { haftaOchir: "Haftalik xulosani o'chirish", haftaYoq: 'Haftalik xulosani yoqish', kat: 'Kategoriya', orqaga: 'Orqaga', keyinroq: 'Keyinroq', togrila: "✏️ To'g'rilash", tayyor: '✅ Tayyor', eslOchir: "Eslatmani o'chirish", eslYoq: 'Eslatmani yoqish', ochir: "O'chirish", tuzat: 'Tuzatish', qaytar: 'Qaytarish', bekor: 'Bekor qilish', ilova: 'Ilovani ochish', muddat: 'Muddat', qarzlar: 'Qarzlar', qaytdi: 'Hammasi qaytdi', toladim: "Hammasini to'ladim", ha: "Ha, hammasini o'chir", yoq: "Yo'q" },
   muddatlar: [['Ertaga', 1], ['1 hafta', 7], ['2 hafta', 14], ['1 oy', 30], ['3 oy', 90], ['Muddatsiz', 0]], qachon: 'Qachongacha?',
   ochirSavol: "Hamma yozuvlaringiz va sozlamalaringiz butunlay o'chadi. Qaytarib bo'lmaydi. O'chiraymi?", hammasiOchdi: "Hamma ma'lumotingiz o'chirildi.", ochmadi: "Hech narsa o'chirilmadi.",
@@ -91,6 +97,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   tolov: (q, s) => `✅ ${q.b === 'b' ? `${q.ism} qaytardi` : `${q.ism}: to'ladingiz`}: ${s}`, yopildi: 'Qarz yopildi', yopiq: 'Bu qarz allaqachon yopilgan.',
   oxshash: s => `"${s}" ga o'xshash bir nechta ism bor. To'liqroq yozing yoki /qarz dan tanlang.`, kopQarz: s => `${s} bilan bir nechta ochiq qarz bor. /qarz dan keraklisini tanlab, Muddat ni bosing.`,
   ochiqYoq: s => `${s} bilan bunday ochiq qarz topilmadi, hech narsa yozmadim. Ro'yxat: /qarz`, ortiq: (i, a, b) => `${i} bilan qarz qoldig'i ${a}, siz ${b} yozdingiz. Tekshirib qayta yozing.`,
+  boshqaPul: (i, r, p) => p ? `${i} bilan qarz dollarda: ${r}. Qaytgan pulni ham dollarda yozing.` : `${i} bilan qarz so'mda: ${r}. Qaytgan pulni ham so'mda yozing.`,
   eslatma: '🔔 Qarz eslatmasi', kunSoz: ['Muddati kecha edi', 'Bugun', 'Ertaga'], eslat: (x, s) => x.b === 'b' ? `${x.ism} sizga ${s} qaytaradi` : `siz ${s} qaytarasiz (${x.ism})`,
   dost: { yoq: "Havola hali tayyor emas. Birozdan keyin qayta urinib ko'ring.", yubor: "📤 Do'stga yuborish", och: '🚀 Botni ochish',
     ulash: "👆 Pulingiz qayerga ketyapti? 🤔💸\n\nCho'ntak AI hammasini o'zi yozib boradi:\n\n✍️ «obed 35 ming» deb yozing\n🎙 yoki shunchaki ovozda ayting\n📊 pul nimaga ketganini ko'ring\n🤝 kim qarz, qachon qaytaradi, eslatadi\n🎯 limit qo'ying, oshsa ogohlantiradi\n\n🎁 Hozir bepul. Kirib, Start ni bosing 🚀",
@@ -104,13 +111,17 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
 };
 const ru = {
-  kod: 'ru', pul: n => raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
+  kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
   yordam: `Пишите мне простыми словами, а я всё посчитаю:
 
 ✍️ обед 35 тысяч
 ✍️ вчера продукты 1 млн 200 тысяч
 ✍️ хлеб 8000, молоко 14 тысяч
 ✍️ пришла зарплата 6 млн
+
+💵 Доллары считаются отдельно от сумов:
+• телефон 100 долларов
+• продал 100 долларов за 1 260 000 сум
 
 🤝 Долги:
 • дал Олиму в долг 500 тысяч до 15 января
@@ -142,12 +153,13 @@ const ru = {
   balansSor: '💰 Сколько у вас сейчас денег? Сложите наличные и карту и напишите, например: 2 млн',
   balansBir: b => `Сейчас на счету ${b}, но я не знаю, сколько денег у вас было вначале.`,
   balansKichik: n => `${n} сум или ${n} тысяч? Напишите точнее, например: ${n || 500} тысяч`,
-  maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн' },
+  maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн' },
+  ayir: { sotildi: u => `Продано ${u}`, olindi: u => `Куплено ${u}`, kurs: 'Курс', som: 'Напишите и сумму в сумах, чтобы оба счёта сошлись. Например: продал 100 долларов за 1 260 000 сум', xatoKurs: 'Курс получился странным, ничего не записал. Проверьте сумму и напишите ещё раз. Например: продал 100 долларов за 1 260 000 сум' },
   katSor: 'Какая категория?', eslabQol: (i, k) => `Запомнил: «${i}» теперь ${k}`,
   kechki: '🌙 Сегодня вы ничего не записали. Если были траты, запишите, пока не забыли. Например: обед 35 тысяч',
   eslYoq: '🔕 Вечернее напоминание выключено.', eslBor: '🔔 Вечернее напоминание включено. Если за день ничего не записано, напомню после 20:00.',
   til: '🇷🇺 Язык: русский',
-  xato: { summa_yoq: 'Не нашёл сумму. Напишите, например: обед 35 тысяч', valyuta: 'Пока считаю только в сумах. Напишите сумму в сумах.', katta: 'Сумма получилась слишком большой. Проверьте и напишите ещё раз.',
+  xato: { summa_yoq: 'Не нашёл сумму. Напишите, например: обед 35 тысяч', valyuta: 'Понимаю сумы и доллары. Напишите сумму рядом, например: телефон 100 долларов', katta: 'Сумма получилась слишком большой. Проверьте и напишите ещё раз.',
     qancha: 'Напишите, сколько именно вернули. Например: Олим вернул 200 тысяч', kim: 'Напишите, с кем этот долг. Например: дал Олиму в долг 500 тысяч',
     yon: 'Не понял, кто кому должен. Напишите так:\n• дал Олиму в долг 500 тысяч\n• взял в долг у Олима 500 тысяч\n• Олим вернул 200 тысяч',
     summa: 'Напишите и сумму. Например: дал Олиму в долг 500 тысяч', sana: 'Напишите каждый долг отдельным сообщением, чтобы сроки не перепутались.' },
@@ -158,14 +170,14 @@ const ru = {
   limit: {
     sar: '🎯 Лимиты на этот месяц', jami: 'Все расходы', qoldi: s => `осталось ${s}`, oshdi: s => `превышение ${s}`, qoyildi: '🎯 Лимит установлен', aytaman: 'Предупрежу, когда потратите 80 процентов.', ochdi: k => `🎯 Лимит удалён: ${k}`, topilmadi: k => `Такого лимита нет: ${k}`,
     yoq: '🎯 Лимитов пока нет.\n\nУкажите, сколько готовы тратить в месяц, и я предупрежу, когда сумма будет близко. Напишите так:\n• лимит на еду 1 млн\n• общий лимит 5 млн', qaysi: 'На что поставить лимит?', qancha: k => `${k}: сколько на месяц?\nДругую сумму напишите так: лимит ${k.toLowerCase()} 750 тысяч`,
-    kat: 'Не понял категорию. Напишите так: лимит на еду 1 млн. Или выберите кнопкой:', summa: 'Напишите и сумму. Например: лимит на еду 1 млн', yaqin: (k, f) => `⚠️ ${k}: потрачено ${f}% лимита на месяц`, tugadi: k => `🔴 ${k}: лимит на месяц превышен`, toldi: k => `🔴 ${k}: лимит на месяц исчерпан`,
+    kat: 'Не понял категорию. Напишите так: лимит на еду 1 млн. Или выберите кнопкой:', summa: 'Напишите и сумму. Например: лимит на еду 1 млн', dollar: 'Лимит пока можно поставить только в сумах. Например: лимит на еду 1 млн', yaqin: (k, f) => `⚠️ ${k}: потрачено ${f}% лимита на месяц`, tugadi: k => `🔴 ${k}: лимит на месяц превышен`, toldi: k => `🔴 ${k}: лимит на месяц исчерпан`,
     qosh: '➕ Поставить лимит', och: k => `✕ ${k}` },
   takror: {
     sar: '🔁 Ежемесячные платежи', kun: k => `Каждый месяц ${k}-го числа`, birinchi: d => `Первый раз спрошу ${d}.`, qoshildi: '🔁 Запомнил', ochdi: '🔁 Удалено', topilmadi: 'Этого платежа нет в списке',
     yoq: '🔁 Ежемесячных платежей пока нет.\n\nВ нужный день я спрошу сам, вам останется нажать кнопку. Напишите так:\n• каждый месяц 5 числа аренда 2 млн\n• каждый месяц 10 числа интернет 150 тысяч', xatoKun: 'День должен быть от 1 до 31. Например: каждый месяц 5 числа аренда 2 млн', bitta: 'Напишите каждый платёж отдельно. Например: каждый месяц 5 числа аренда 2 млн',
     sora: (i, s, t) => t === 'kirim' ? `🔁 Сегодня должно прийти: ${i}, ${s}. Пришло?` : `🔁 Сегодня день оплаты: ${i}, ${s}. Оплатили?`, ha: t => t === 'kirim' ? '✅ Да, пришло' : '✅ Да, оплачено', ertaga: 'Нет, спроси завтра', otkaz: 'В этом месяце нет', ertagaOk: i => `🔁 ${i}: спрошу завтра.`, otkazOk: i => `🔁 ${i}: спрошу в следующем месяце.` },
   excel: { nom: 'chontak', izoh: '📄 Все ваши записи. На телефоне открывается в Excel, Google Таблицах или Numbers.', yoq: 'Записей пока нет, выгружать нечего. Напишите, например: обед 35 тысяч', xato: 'Не удалось отправить файл. Попробуйте /excel чуть позже.',
-    varaq: ['Записи', 'Долги'], ustun: ['Дата', 'Категория', 'Описание', 'Доход', 'Расход'], qarz: ['Кто', 'Кто должен', 'Сумма', 'Осталось', 'Срок'], kim: { b: 'Должны вам', o: 'Должны вы' } },
+    varaq: ['Записи', 'Долги'], ustun: ['Дата', 'Категория', 'Описание', 'Доход, сум', 'Расход, сум'], dollar: ['Доход, $', 'Расход, $'], qarz: ['Кто', 'Кто должен', 'Сумма', 'Осталось', 'Срок'], kim: { b: 'Должны вам', o: 'Должны вы' } },
   t: { haftaOchir: 'Выключить итоги недели', haftaYoq: 'Включить итоги недели', kat: 'Категория', orqaga: 'Назад', keyinroq: 'Позже', togrila: '✏️ Исправить', tayyor: '✅ Готово', eslOchir: 'Выключить напоминание', eslYoq: 'Включить напоминание', ochir: 'Удалить', tuzat: 'Исправить', qaytar: 'Вернуть', bekor: 'Отменить', ilova: 'Открыть приложение', muddat: 'Срок', qarzlar: 'Долги', qaytdi: 'Всё вернули', toladim: 'Я всё вернул', ha: 'Да, удалить всё', yoq: 'Нет' },
   muddatlar: [['Завтра', 1], ['1 неделя', 7], ['2 недели', 14], ['1 месяц', 30], ['3 месяца', 90], ['Без срока', 0]], qachon: 'До какого числа?',
   ochirSavol: 'Все ваши записи и настройки будут удалены навсегда. Восстановить их нельзя. Удалить?', hammasiOchdi: 'Все ваши данные удалены.', ochmadi: 'Ничего не удалено.',
@@ -185,6 +197,7 @@ const ru = {
   tolov: (q, s) => `✅ ${q.b === 'b' ? 'Вам вернули' : 'Вы вернули'} (${q.ism}): ${s}`, yopildi: 'Долг закрыт', yopiq: 'Этот долг уже закрыт.',
   oxshash: s => `Имён, похожих на «${s}», несколько. Напишите полнее или выберите в /qarz.`, kopQarz: s => `С этим человеком (${s}) несколько открытых долгов. Выберите нужный в /qarz и нажмите «Срок».`,
   ochiqYoq: s => `Не нашёл такого открытого долга (${s}), ничего не записал. Список: /qarz`, ortiq: (i, a, b) => `Остаток долга (${i}): ${a}, а вы написали ${b}. Проверьте и напишите ещё раз.`,
+  boshqaPul: (i, r, p) => p ? `Долг (${i}) в долларах: ${r}. Напишите возврат тоже в долларах.` : `Долг (${i}) в сумах: ${r}. Напишите возврат тоже в сумах.`,
   eslatma: '🔔 Напоминание о долге', kunSoz: ['Срок был вчера', 'Сегодня', 'Завтра'], eslat: (x, s) => x.b === 'b' ? `вам вернут ${s} (${x.ism})` : `вы возвращаете ${s} (${x.ism})`,
   dost: { yoq: 'Ссылка пока не готова. Попробуйте чуть позже.', yubor: '📤 Отправить другу', och: '🚀 Открыть бота',
     ulash: "👆 Куда уходят ваши деньги? 🤔💸\n\nCho'ntak AI всё записывает сам:\n\n✍️ напишите «обед 35 тысяч»\n🎙 или просто скажите голосом\n📊 смотрите, на что ушли деньги\n🤝 напомнит, кто и когда вернёт долг\n🎯 предупредит, если превысите лимит\n\n🎁 Сейчас бесплатно. Заходите и нажмите Start 🚀",

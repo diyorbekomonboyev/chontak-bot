@@ -1,7 +1,7 @@
 // Qarz haqidagi gapni tushunadi: kim, kimga, qancha, qachongacha.
 // b: 'b' - sizga qarz (siz bergansiz), 'o' - sizning qarzingiz (siz olgansiz).
 import Tahlil from '../public/tahlil.js';
-const { tahlil, tozala, oddiylar, ruschami } = Tahlil;
+const { tahlil, tozala, oddiylar, ruschami, dollarla } = Tahlil;
 
 export const qoshKun = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400e3).toISOString().slice(0, 10);
 export const farq = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400e3);
@@ -23,7 +23,7 @@ const re = s => new RegExp(`(?<![\\p{L}\\d'.,])${s}(?![\\p{L}\\d'])`, 'giu');
 const QOSH = "(gacha|ga|dagi|da)?((?:\\s+kuni)?(?:gacha|da)?)";
 const R = {
   oy: re(`(?:(\\d{4})[ -]*yil(?:ning|da)?\\s+)?(\\d{1,2})[ -]*(?:chi\\s+)?(${OYLAR.join('|')})${QOSH}`),
-  raqam: /(?<![\p{L}\d'.,])(\d{1,2})[./](0[1-9]|1[0-2])(?:[./](\d{4}))?(?![.,/]?\d)(?!\s*(?:ming|min|mln|mil|mlrd|k(?!\p{L})))[ -]?(gacha|ga|da)?(?!\p{L})/giu,
+  raqam: /(?<![\p{L}\d'.,])(\d{1,2})[./](0[1-9]|1[0-2])(?:[./](\d{4}))?(?![.,/]?\d)(?!\s*(?:ming|min|mln|mil|mlrd|k(?!\p{L})|\$|dol|usd))[ -]?(gacha|ga|da)?(?!\p{L})/giu,
   chislo: re(`(\\d{1,2})[ -]*(?:sana|chislo)${QOSH}`),
   yaqin: re('(ertaga|indinga|indin)(?:gacha|cha)?'),
   ichida: re(`(${Object.keys(SON).sort((a, b) => b.length - a.length).join('|')}|\\d{1,3})[ -]*(kun|hafta|oy|yil)(?:dan\\s+(?:keyin|so'ng)|ga|gacha|da|\\s+ichida|\\s+muddatga)`),
@@ -36,7 +36,7 @@ const RU_HAFTA = ['воскресен', 'понедельник', 'вторни�
 const RU_SON = { один: 1, одну: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5, шесть: 6, семь: 7, десять: 10 };
 const RR = {
   oy: re(`(?:(до|к)\\s+)?(\\d{1,2})(?:[ -]*(?:го|е))?\\s+(${RU_OY.join('|')})(?:\\s+(20[2-4]\\d)(?!\\s*(?:сум|тыс))(?:\\s*(?:года|г\\.?))?)?`),
-  raqam: /(?<![\p{L}\d'.,])(?:(до|к)\s+)?(\d{1,2})[./](0[1-9]|1[0-2])(?:[./](\d{4}))?(?![.,/]?\d)(?!\s*(?:тыс|млн|миллион|млрд|к(?!\p{L})))/giu,
+  raqam: /(?<![\p{L}\d'.,])(?:(до|к)\s+)?(\d{1,2})[./](0[1-9]|1[0-2])(?:[./](\d{4}))?(?![.,/]?\d)(?!\s*(?:тыс|млн|миллион|млрд|к(?!\p{L})|\$|дол|бакс|usd))/giu,
   chislo: re('(?:(до|к)\\s+)?(\\d{1,2})(?:[ -]*го)?\\s+числ[ау]'),
   yaqin: re('(?:до\\s+)?(завтра|послезавтра)'),
   ichida: re(`(?:через|на)\\s+(?:(${Object.keys(RU_SON).join('|')}|\\d{1,3})\\s+)?(день|дня|дней|недел[юиь]|месяц(?:а|ев)?|года?|лет)`),
@@ -196,6 +196,7 @@ function uzYon(tok) {
  * {amallar: [{tur: 'yangi'|'qaytish'|'muddat', b, ism, s, m, d, naqd, mos} | {tur: 'oddiy', y}]}
  */
 export function qarzTahlil(xom, bugun, ochiq, til) {
+  xom = dollarla(xom);
   const ru = ruschami(xom, til), t = ru ? xom.replace(/\s+/g, ' ').trim() : tozala(xom), tl = ru ? oddiylarRu : oddiylar;
   const QARZMI = ru ? x => /^(долг|должен|должна|должны|одолж|занял|взаймы|займ)/.test(x) : x => /^(qarz|nasiya)/.test(x);
   const ismOl = ru ? m => ruIsm(m).ism : uzIsm, yon = ru ? m => ruYon(m, ruIsm(m)) : m => uzYon(oddiylar(m));
@@ -227,7 +228,7 @@ export function qarzTahlil(xom, bugun, ochiq, til) {
     }
     if (!q) return { xato: 'yon' };
     if (!ism) return { xato: 'kim' };
-    amallar.push({ ...q, ism, s: y.summa, m: v.m, d: d(y.kun), y, ...(q.tur === 'qaytish' && { mos: top(ochiq.filter(x => x.b === q.b), ism) }) });
+    amallar.push({ ...q, ism, s: y.summa, ...y.p && { p: y.p }, m: v.m, d: d(y.kun), y, ...(q.tur === 'qaytish' && { mos: top(ochiq.filter(x => x.b === q.b), ism) }) });
   }
   return amallar.every(a => a.tur === 'oddiy') ? null : { amallar };
 }
