@@ -1,6 +1,8 @@
 // Cho'ntak serveri: Telegram bot, Mini App uchun API va D1 baza.
 import Tahlil from '../public/tahlil.js';
 import { qarzTahlil, qoshKun } from './qarz.js';
+import { limitTahlil, takrorTahlil, oyKuni, keyingiOy } from './reja.js';
+import { excel } from './excel.js';
 import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
 const { tahlil, KATEGORIYALAR: KAT, orgatilgan, asosiy } = Tahlil;
@@ -12,8 +14,14 @@ const json = (d, status = 200) => Response.json(d, { status, headers: { 'Cache-C
 class Xato extends Error { constructor(status, m) { super(m); this.status = status; } }
 
 // --- baza ---
+// Jadvallar o'zgarsa SXEMA oshiriladi. D1 bepul tarifida bir ishga tushishda 50 ta so'rov, shuning uchun har safar yaratmaymiz.
+const SXEMA = '1';
 let tayyor;
-const baza = env => tayyor ??= env.DB.batch([
+const baza = env => tayyor ??= (async () => {
+  const bor = await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='sxema'").first().catch(() => null);
+  if (bor?.qiymat !== SXEMA) await yarat(env);
+})().catch(e => { tayyor = null; throw e; });
+const yarat = env => env.DB.batch([
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS odam(id INTEGER PRIMARY KEY, qoshildi TEXT NOT NULL, sozlama TEXT NOT NULL DEFAULT '{}', lugat TEXT NOT NULL DEFAULT '{}')`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS yozuv(odam INTEGER NOT NULL, id TEXT NOT NULL, t TEXT NOT NULL, s INTEGER NOT NULL, k TEXT NOT NULL,
     i TEXT NOT NULL, d TEXT NOT NULL, v INTEGER NOT NULL, o INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
@@ -29,9 +37,16 @@ const baza = env => tayyor ??= env.DB.batch([
   // mid - balans qilib olingan oxirgi xabar; esl, esl_d - kechki eslatma yoqilganmi va oxirgi kuni
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS holat(odam INTEGER PRIMARY KEY, b INTEGER NOT NULL DEFAULT 0, kut INTEGER NOT NULL DEFAULT 0, sorov INTEGER NOT NULL DEFAULT 0,
     mid INTEGER NOT NULL DEFAULT 0, esl INTEGER NOT NULL DEFAULT 1, esl_d TEXT NOT NULL DEFAULT '')`),
+  // chegara: oylik limit, k='jami' - hamma chiqim; x80, x100 - ogohlantirilgan oy
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS chegara(odam INTEGER NOT NULL, k TEXT NOT NULL, s INTEGER NOT NULL, x80 TEXT NOT NULL DEFAULT '', x100 TEXT NOT NULL DEFAULT '', PRIMARY KEY(odam, k)) WITHOUT ROWID`),
+  // takror: har oygi to'lov; n - keyingi so'raladigan kun, oy - o'sha so'rov qaysi oyniki
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS takror(odam INTEGER NOT NULL, id TEXT NOT NULL, t TEXT NOT NULL, s INTEGER NOT NULL, k TEXT NOT NULL, i TEXT NOT NULL, kun INTEGER NOT NULL, n TEXT NOT NULL, oy TEXT NOT NULL, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
+  env.DB.prepare(`CREATE INDEX IF NOT EXISTS takror_n ON takror(n)`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS hafta(odam INTEGER PRIMARY KEY, d TEXT NOT NULL DEFAULT '', y INTEGER NOT NULL DEFAULT 1)`),
   env.DB.prepare(`CREATE INDEX IF NOT EXISTS yozuv_v ON yozuv(odam, v)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS tizim(kalit TEXT PRIMARY KEY, qiymat TEXT NOT NULL)`),
-]).catch(e => { tayyor = null; throw e; });
+  env.DB.prepare("INSERT INTO tizim VALUES('sxema', ?) ON CONFLICT(kalit) DO UPDATE SET qiymat=excluded.qiymat").bind(SXEMA),
+]);
 const royxatga = (env, id) => env.DB.prepare('INSERT OR IGNORE INTO odam(id, qoshildi) VALUES(?, ?)').bind(id, kun()).run();
 const tilOl = async (env, odam) => M[(await env.DB.prepare('SELECT t FROM til WHERE odam=?').bind(odam).first())?.t] || M.uz;
 const tilQoy = (env, odam, t) => env.DB.prepare('INSERT INTO til VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET t=?2').bind(odam, t).run();
@@ -161,6 +176,111 @@ async function kechki(env) {
   await Promise.all(r.map(x => { const m = M[x.til] || M.uz; return tg(env, 'sendMessage', { chat_id: x.id, text: m.kechki, reply_markup: eslTugma(m, true) }).catch(e => console.log('kechki', e.name)); }));
 }
 
+// --- haftalik xulosa ---
+const dushanba = d => qoshKun(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+/** [dan, dan+7) haftasi; null - yozuv yo'q */
+async function haftaMatn(m, env, odam, dan, sarlavha) {
+  const old = qoshKun(dan, -7), oxir = qoshKun(dan, 6);
+  const { results: r } = await env.DB.prepare('SELECT d>=?3 h, t, k, SUM(s) s FROM yozuv WHERE odam=?1 AND o=0 AND d>=?2 AND d<=?4 GROUP BY 1, t, k ORDER BY s DESC').bind(odam, old, dan, oxir).all();
+  const shu = r.filter(x => x.h), jami = (y, t) => y.reduce((a, x) => a + (x.t === t ? x.s : 0), 0), c = jami(shu, 'chiqim'), avval = jami(r.filter(x => !x.h), 'chiqim'), h = m.hafta;
+  if (!shu.length) return null;
+  // tugamagan haftani to'liq hafta bilan solishtirmaymiz
+  const farqi = !avval || kun() <= oxir ? '' : `\n${c === avval ? h.teng : c > avval ? h.kop(m.pul(c - avval)) : h.kam(m.pul(avval - c))}`;
+  const eng = shu.filter(x => x.t === 'chiqim').slice(0, 3);
+  return `📅 ${sarlavha}, ${sanaYoz(dan).slice(0, 5)}–${sanaYoz(oxir).slice(0, 5)}\n\n${m.chiqim}: ${m.pul(c)}${farqi}\n${m.kirim}: ${m.pul(jami(shu, 'kirim'))}` + (eng.length ? `\n\n${h.eng}:\n` + eng.map(x => `• ${m.nomi(x.k)}: ${m.pul(x.s)}`).join('\n') : '');
+}
+const haftaTugma = (m, yoq) => ({ inline_keyboard: [[{ text: yoq ? m.t.haftaOchir : m.t.haftaYoq, callback_data: yoq ? 'hx:0' : 'hx:1' }]] });
+async function haftalik(env) {
+  await baza(env);
+  const dan = qoshKun(dushanba(kun()), -7);
+  const { results: r } = await env.DB.prepare(`SELECT o.id, (SELECT t FROM til WHERE odam=o.id) til FROM odam o LEFT JOIN hafta h ON h.odam=o.id
+    WHERE COALESCE(h.y, 1)=1 AND COALESCE(h.d, '')<>?1 AND EXISTS(SELECT 1 FROM yozuv WHERE odam=o.id AND o=0 AND d>=?1 AND d<=?2) LIMIT 20`).bind(dan, qoshKun(dan, 6)).all();
+  if (!r.length) return;
+  await env.DB.prepare("INSERT INTO hafta(odam, d) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET d=?1").bind(dan, JSON.stringify(r.map(x => x.id))).run();
+  await Promise.all(r.map(async x => { const m = M[x.til] || M.uz, text = await haftaMatn(m, env, x.id, dan, m.hafta.otgan); if (text) await tg(env, 'sendMessage', { chat_id: x.id, text, reply_markup: haftaTugma(m, true) }); }).map(p => p.catch(e => console.log('haftalik', e.name))));
+}
+
+// --- oylik limit ---
+const limitNomi = (m, k) => k === 'jami' ? m.limit.jami : m.nomi(k);
+// Qarzga berilgan pul sarf emas, limitga kirmaydi
+const limitlar = async (env, odam) => (await env.DB.prepare(`SELECT c.*, COALESCE((SELECT SUM(y.s) FROM yozuv y WHERE y.odam=c.odam AND y.o=0 AND y.t='chiqim' AND y.d>=?2 AND y.d<=?3 AND y.k<>'qarz' AND (c.k='jami' OR y.k=c.k)), 0) b
+  FROM chegara c WHERE c.odam=?1 ORDER BY c.k<>'jami', c.s DESC`).bind(odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31').all()).results;
+const limitQator = (m, c) => { const f = c.b / c.s, n = Math.min(10, Math.floor(f * 10)); return `${f >= 1 ? '🔴' : f >= .8 ? '🟡' : '🟢'} ${limitNomi(m, c.k)}: ${m.pul(c.b)} / ${m.pul(c.s)}\n${'▓'.repeat(n)}${'░'.repeat(10 - n)} ${c.b > c.s ? m.limit.oshdi(m.pul(c.b - c.s)) : m.limit.qoldi(m.pul(c.s - c.b))}`; };
+const limitRoyxat = (m, r) => ({ text: r.length ? `${m.limit.sar}\n\n${r.map(c => limitQator(m, c)).join('\n\n')}` : m.limit.yoq,
+  tugma: { inline_keyboard: [[{ text: m.limit.qosh, callback_data: 'lk' }], ...r.map(c => [{ text: m.limit.och(limitNomi(m, c.k)), callback_data: 'lo:' + c.k }])] } });
+const limitKat = m => { const k = ['jami', ...Object.keys(KAT).filter(k => KAT[k][1] === 'chiqim')]; return { inline_keyboard: Array.from({ length: Math.ceil(k.length / 2) }, (_, i) => k.slice(2 * i, 2 * i + 2).map(x => ({ text: limitNomi(m, x), callback_data: 'ls:' + x }))) }; };
+const limitMi = k => k === 'jami' || Object.hasOwn(KAT, k) && KAT[k][1] === 'chiqim';
+async function limitQoy(m, env, odam, k, s) {
+  await env.DB.prepare("INSERT INTO chegara(odam, k, s) VALUES(?1, ?2, ?3) ON CONFLICT(odam, k) DO UPDATE SET s=?3, x80='', x100=''").bind(odam, k, s).run();
+  const c = (await limitlar(env, odam)).find(c => c.k === k), oy = kun().slice(0, 7);
+  // holat shu javobda ko'rinib turibdi, o'zini darrov qayta ogohlantirmaymiz
+  await env.DB.prepare('UPDATE chegara SET x80=?, x100=? WHERE odam=? AND k=?').bind(c.b >= .8 * s ? oy : '', c.b >= s ? oy : '', odam, k).run();
+  return { text: `${m.limit.qoyildi}\n\n${limitQator(m, c)}${c.b < .8 * s ? '\n\n' + m.limit.aytaman : ''}`, tugma: { inline_keyboard: [[{ text: m.limit.qosh, callback_data: 'lk' }, { text: m.t.ochir, callback_data: 'lo:' + k }]] } };
+}
+const limitOchir = async (m, env, odam, k) => (await env.DB.prepare('DELETE FROM chegara WHERE odam=? AND k=?').bind(odam, k).run()).meta.changes ? m.limit.ochdi(limitNomi(m, k)) : m.limit.topilmadi(limitNomi(m, k));
+/** Yangi chiqimdan keyin: 80% va 100% da oyiga bir martadan ogohlantiradi */
+async function limitTekshir(m, env, odam) {
+  const oy = kun().slice(0, 7);
+  for (const c of await limitlar(env, odam)) {
+    const u = c.b >= c.s ? 'x100' : c.b >= .8 * c.s ? 'x80' : null;
+    if (!u || c[u] === oy) continue;
+    const { meta } = await env.DB.prepare(`UPDATE chegara SET x80=?1${u === 'x100' ? ', x100=?1' : ''} WHERE odam=?2 AND k=?3 AND ${u}<>?1`).bind(oy, odam, c.k).run();
+    const nom = limitNomi(m, c.k);
+    if (meta.changes) await tg(env, 'sendMessage', { chat_id: odam, text: `${u === 'x80' ? m.limit.yaqin(nom, Math.floor(100 * c.b / c.s)) : c.b > c.s ? m.limit.tugadi(nom) : m.limit.toldi(nom)}\n\n${limitQator(m, c)}` });
+  }
+}
+
+// --- har oygi to'lovlar ---
+const ENG_KOP_TAKROR = 50;
+const takrorQator = (m, x) => `${x.i || m.nomi(x.k)}: ${x.t === 'kirim' ? '+' : '−'}${m.pul(x.s)}`;
+async function takrorRoyxat(m, env, odam) {
+  const { results: r } = await env.DB.prepare('SELECT * FROM takror WHERE odam=? ORDER BY kun').bind(odam).all();
+  if (!r.length) return { text: m.takror.yoq };
+  return { text: `${m.takror.sar}\n\n${r.map(x => `• ${m.takror.kun(x.kun)}: ${takrorQator(m, x)}`).join('\n')}`, tugma: { inline_keyboard: r.map(x => [{ text: `✕ ${x.i || m.nomi(x.k)}`, callback_data: 'to:' + x.id }]) } };
+}
+async function takrorQosh(m, env, odam, n, id, vaqt) {
+  const y = yozuvga(n.y, vaqt, await lugatOl(env, odam)), b = kun(), k = n.kun || +b.slice(8);
+  if ((await env.DB.prepare('SELECT COUNT(*) n FROM takror WHERE odam=?').bind(odam).first()).n >= ENG_KOP_TAKROR) return { text: m.tolgan };
+  // bugun yoki o'tib ketgan kun bo'lsa, keyingi oydan so'raymiz
+  let oy = b.slice(0, 7); if (oyKuni(oy, k) <= b) oy = keyingiOy(oy);
+  const x = { ...y, kun: k, n: oyKuni(oy, k) };
+  await env.DB.prepare('INSERT OR IGNORE INTO takror(odam,id,t,s,k,i,kun,n,oy) VALUES(?,?,?,?,?,?,?,?,?)').bind(odam, id, x.t, x.s, x.k, x.i, k, x.n, oy).run();
+  return { text: `${m.takror.qoshildi}: ${takrorQator(m, x)}\n${m.takror.kun(k)}. ${m.takror.birinchi(sanaYoz(x.n))}`, tugma: { inline_keyboard: [[{ text: m.t.ochir, callback_data: 'to:' + id }]] } };
+}
+async function takrorSora(env) {
+  await baza(env);
+  const { results: r } = await env.DB.prepare('SELECT x.*, (SELECT t FROM til WHERE til.odam=x.odam) til FROM takror x WHERE n<=? ORDER BY n LIMIT 20').bind(kun()).all();
+  if (!r.length) return;
+  // keyingi oyga surib qo'yamiz; "ertaga" bosilsa, n ertangi kunga qaytadi
+  await env.DB.batch(r.map(x => { let oy = keyingiOy(x.oy); while (oyKuni(oy, x.kun) <= kun()) oy = keyingiOy(oy); return env.DB.prepare('UPDATE takror SET n=?, oy=? WHERE odam=? AND id=?').bind(oyKuni(oy, x.kun), oy, x.odam, x.id); }));
+  await Promise.all(r.map(x => { const m = M[x.til] || M.uz, d = `${x.id}:${x.oy}`; return tg(env, 'sendMessage', { chat_id: x.odam, text: m.takror.sora(x.i || m.nomi(x.k), m.pul(x.s), x.t),
+    reply_markup: { inline_keyboard: [[{ text: m.takror.ha(x.t), callback_data: 'th:' + d }], [{ text: m.takror.ertaga, callback_data: 'te:' + d }, { text: m.takror.otkaz, callback_data: 'ty:' + d }]] } }).catch(e => console.log('takror', e.name)); }));
+}
+/** Limit va har oygi to'lov gaplari; null - bular haqida emas */
+async function rejaGap(m, env, odam, matn, id, vaqt) {
+  const t = takrorTahlil(matn, m.kod);
+  if (t) return t.xato ? { text: t.xato === 'kun' ? m.takror.xatoKun : t.xato === 'bitta' ? m.takror.bitta : t.xato === 'kichik' ? m.balansKichik(t.son) : m.xato[t.xato] } : takrorQosh(m, env, odam, t, id, vaqt);
+  const l = limitTahlil(matn, m.kod);
+  if (!l) return null;
+  if (l.royxat) return limitRoyxat(m, await limitlar(env, odam));
+  if (l.ochir) return { text: await limitOchir(m, env, odam, l.ochir) };
+  if (l.xato) return { text: l.xato === 'kichik' ? m.balansKichik(l.son) : m.limit[l.xato], tugma: l.xato === 'kat' ? limitKat(m) : undefined };
+  return limitQoy(m, env, odam, l.k, l.s);
+}
+
+// --- Excel ---
+async function excelYubor(m, env, odam) {
+  const e = m.excel, [y, q] = await env.DB.batch([env.DB.prepare('SELECT t, s, k, i, d FROM yozuv WHERE odam=? AND o=0 ORDER BY d DESC, v DESC').bind(odam),
+    env.DB.prepare(`SELECT q.b, q.ism, q.s, q.m, ${QOLDI} r FROM qarz q WHERE q.odam=? AND q.o=0 ORDER BY q.d DESC`).bind(odam)]);
+  if (!y.results.length && !q.results.length) return tg(env, 'sendMessage', { chat_id: odam, text: e.yoq });
+  const fayl = excel([{ nom: e.varaq[0], eni: [12, 24, 34, 16, 16], qatorlar: [e.ustun, ...y.results.map(x => [x.d, m.nomi(x.k), x.i, x.t === 'kirim' ? x.s : null, x.t === 'chiqim' ? x.s : null])] },
+    { nom: e.varaq[1], eni: [24, 16, 16, 16, 12], qatorlar: [e.qarz, ...q.results.map(x => [x.ism, e.kim[x.b], x.s, x.r, x.m])] }]);
+  const f = new FormData();
+  f.append('chat_id', String(odam)); f.append('caption', e.izoh); f.append('document', fayl, `${e.nom}-${kun()}.xlsx`);
+  const r = await fetch(`${env.TELEGRAM_API || 'https://api.telegram.org'}/bot${env.BOT_TOKEN}/sendDocument`, { method: 'POST', body: f }).catch(() => null);
+  if (!r?.ok) { console.log('excel', r?.status); return tg(env, 'sendMessage', { chat_id: odam, text: e.xato }); }
+}
+
 // --- Telegram imzosi ---
 async function hmac(kalit, matn) {
   const k = await crypto.subtle.importKey('raw', kalit, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -263,8 +383,11 @@ async function api(req, env, yol) {
       if (n >= ENG_KOP_YOZUV) throw new Xato(409, 'joy');
       return qoshish(env, odam, id, yozuvTekshir(y), true);
     }));
+    if (e.some(([, y]) => y.t === 'chiqim')) await limitTekshir(m, env, odam);
   } else if (yol === '/api/qarz') {
     if (!/^[\w-]{1,30}$/.test(d.id)) throw new Xato(400, 'id');
+    const rj = matnMi(d.matn, 1000) && await rejaGap(m, env, odam, d.matn, 'i' + d.id.replaceAll('-', '_'), Date.now());
+    if (rj) return json({ javob: [rj.text] });
     const bal = matnMi(d.matn, 1000) && balansTahlil(d.matn, m.kod, false);
     if (bal) {
       if (bal.kichik) return json({ javob: [m.balansKichik(bal.kichik)] });
@@ -336,7 +459,12 @@ async function xabar(env, x, asos) {
   if (b === '/eslatma') { const { esl } = await holatOl(env, odam); return yoz(esl ? m.eslBor : m.eslYoq, { reply_markup: eslTugma(m, esl) }); }
   if (b === '/ochirish') return yoz(m.ochirSavol, { reply_markup: { inline_keyboard: [[{ text: m.t.ha, callback_data: 'hammasi' }, { text: m.t.yoq, callback_data: 'yoq' }]] } });
   if (b === '/qarz') { const j = royxatMatn(m, await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
-  if (b && b !== '/balans') return yoz(m.yordam, ochish);
+  if (b === '/hafta') { const t = await haftaMatn(m, env, odam, dushanba(kun()), m.hafta.shu); return yoz(t || `📅 ${m.hafta.shu}\n\n${m.yozuvYoq}`, ochish); }
+  if (b === '/takror') { const j = await takrorRoyxat(m, env, odam); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
+  if (b === '/excel') return excelYubor(m, env, odam);
+  if (b && b !== '/balans' && b !== '/limit') return yoz(m.yordam, ochish);
+  const rj = await rejaGap(m, env, odam, matn.slice(0, 1000), 'tg' + x.message_id, x.date * 1000);
+  if (rj) { await kutma(env, odam); return yoz(rj.text, rj.tugma && { reply_markup: rj.tugma }); }
   const h = await holatOl(env, odam);
   if (h.mid === x.message_id) return;                       // Telegram balans xabarini takror yubordi
   const bal = balansTahlil(matn.slice(0, 1000), m.kod, h.kut > Date.now());
@@ -346,7 +474,7 @@ async function xabar(env, x, asos) {
     return yoz(`✅ ${m.balans}: ${m.pul(bal.s)}\n\n${m.togrimi}`, { reply_markup: tasdiqTugma(m) });
   }
   const qj = await qarzGap(m, env, odam, matn.slice(0, 1000), 'tg' + x.message_id, x.date * 1000, asos);
-  if (qj) { await kutma(env, odam); for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); return; }
+  if (qj) { await kutma(env, odam); for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); await limitTekshir(m, env, odam); return; }
 
   const n = tahlil(matn.slice(0, 1000), m.kod);
   if (n.xato === 'kichik') return yoz(m.kichik(n.son));
@@ -360,18 +488,20 @@ async function xabar(env, x, asos) {
   await kutma(env, odam);
   for (const [id, y] of yangi) await yoz(kartaMatn(m, y), { reply_markup: kartaTugma(m, id, asos, y) });
   if (!r[0].meta.changes) return;
+  if (yangi.some(([, y]) => y.t === 'chiqim')) await limitTekshir(m, env, odam);
   // boshlang'ich pul hech so'ralmagan bo'lsa bir marta so'raymiz, aks holda vaqti kelgan maslahat
   if (!h.sorov) { const s = await balansOl(env, odam); await balansKut(env, odam); return yoz(`${m.balansBir(m.pul(s))}\n\n${m.balansSor}`, { reply_markup: keyinTugma(m) }); }
   const k = Object.keys(m.maslahat).findLast(k => soni < k && k <= soni + yangi.length);
   if (k) await yoz(m.maslahat[k]);
 }
+const LIMIT_SUMMA = [3, 5, 10, 20, 30, 50];   // yuz minglarda
 async function tugma(env, c, asos) {
   const odam = c.from.id, x = c.message, [amal, id = '', son] = (c.data || '').split(':');
   let javob = '', m = await tilOl(env, odam);
   if (x) {
     const almash = (text, reply_markup) => tg(env, 'editMessageText', { chat_id: x.chat.id, message_id: x.message_id, text, reply_markup });
     if (amal === 'hammasi') {
-      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam), ...['ovoz', 'qarz', 'qtolov', 'til', 'holat'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(odam))]);
+      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam), ...['ovoz', 'qarz', 'qtolov', 'til', 'holat', 'chegara', 'takror', 'hafta'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(odam))]);
       await almash(m.hammasiOchdi);
     } else if (amal === 'yoq') await almash(m.ochmadi);
     else if (amal === 'tl' && Object.hasOwn(M, id)) {
@@ -393,6 +523,32 @@ async function tugma(env, c, asos) {
       await kutma(env, odam);
       await almash(amal === 'bs' ? m.keyin : `✅ ${m.balans}: ${m.pul(await balansOl(env, odam))}`);
       await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.tayyor, reply_markup: ilovaTugma(m, asos) });
+    } else if (amal === 'hx') {
+      const e = id === '1' ? 1 : 0;
+      await env.DB.prepare('INSERT INTO hafta(odam, y) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET y=?2').bind(odam, e).run();
+      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: e ? m.hafta.bor : m.hafta.yoq, reply_markup: haftaTugma(m, e) });
+    } else if (amal === 'lk') await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.limit.qaysi, reply_markup: limitKat(m) });
+    else if (amal === 'ls' && limitMi(id)) {
+      const s = +son;
+      if (LIMIT_SUMMA.includes(s)) { const j = await limitQoy(m, env, odam, id, s * 1e5); await almash(j.text, j.tugma); }
+      else await almash(m.limit.qancha(limitNomi(m, id)), { inline_keyboard: [0, 3].map(i => LIMIT_SUMMA.slice(i, i + 3).map(s => ({ text: m.pul(s * 1e5), callback_data: `ls:${id}:${s}` }))) });
+    } else if (amal === 'lo' && limitMi(id)) await almash(await limitOchir(m, env, odam, id));
+    else if (amal === 'to') {
+      const t = await env.DB.prepare('DELETE FROM takror WHERE odam=? AND id=? RETURNING *').bind(odam, id).first();
+      if (t) await almash(`${m.takror.ochdi}: ${takrorQator(m, t)}`); else javob = m.takror.topilmadi;
+    } else if (['th', 'te', 'ty'].includes(amal) && /^\d{4}-\d\d$/.test(son)) {
+      const t = await env.DB.prepare('SELECT * FROM takror WHERE odam=? AND id=?').bind(odam, id).first(), yid = `r${son.replace('-', '')}-${id}`;
+      if (!t) javob = m.takror.topilmadi;
+      else if (amal === 'th') {
+        const y = { t: t.t, s: t.s, k: t.k, i: t.i, d: kun(), v: Date.now() }, r = await qoshish(env, odam, yid, y, false).run();   // ikki marta bosilsa ham bitta yozuv
+        // "ertaga" deyilib, keyin "ha" bosilgan bo'lsa, ertaga qayta so'ramaymiz
+        if (t.oy === son) { const oy = keyingiOy(son); await env.DB.prepare('UPDATE takror SET n=?, oy=? WHERE odam=? AND id=?').bind(oyKuni(oy, t.kun), oy, odam, id).run(); }
+        await almash(kartaMatn(m, y), kartaTugma(m, yid, asos, y));
+        if (r.meta.changes && y.t === 'chiqim') await limitTekshir(m, env, odam);
+      } else {
+        if (amal === 'te') await env.DB.prepare('UPDATE takror SET n=?, oy=? WHERE odam=? AND id=?').bind(kun(-1), son, odam, id).run();
+        await almash((amal === 'te' ? m.takror.ertagaOk : m.takror.otkazOk)(t.i || m.nomi(t.k)));
+      }
     } else if (amal === 'es') {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO holat(odam, esl) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET esl=?2').bind(odam, e).run();
@@ -439,7 +595,7 @@ async function tugma(env, c, asos) {
 }
 
 // Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
-const BUYRUQ_V = '4';
+const BUYRUQ_V = '5';
 let buyruqOk;
 async function buyruqlar(env) {
   const b = m => ({ commands: Object.entries(m.buyruq).map(([command, description]) => ({ command, description })) });
@@ -473,9 +629,10 @@ async function sozla(env, asos) {
   return json({ bot: men.result.username });
 }
 
-const KECH = '*/10 15 * * *';   // wrangler.jsonc dagi bilan bir xil bo'lsin
+// wrangler.jsonc dagi bilan bir xil bo'lsin (UTC). Bittadan: bir ishga tushishda so'rovlar soni cheklangan
+const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki, '*/10 6 * * MON': haftalik };
 export default {
-  async scheduled(c, env) { if (env.BOT_TOKEN) await (c.cron === KECH ? kechki(env) : eslat(env)); },
+  async scheduled(c, env) { if (env.BOT_TOKEN) await (JADVAL[c.cron] || (c.cron.startsWith('*/10 6 ') ? haftalik : eslat))(env); },
   async fetch(req, env) {
     const u = new URL(req.url), asos = u.origin;
     try {

@@ -51,14 +51,14 @@ let otkaz = false, band = false;
 document.addEventListener('submit', async e => {
   if (e.target !== $('f') || otkaz) return;
   const matn = $('matn').value.trim();
-  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|дол[гж]|одолж|занял|взаймы|верн[уеё]/i.test(matn)) return;
+  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|limit|лимит|har\s+oy|[ҳх]ар\s+ой|кажд(ый|ое|ого)|ежемесячно|дол[гж]|одолж|занял|взаймы|верн[уеё]/i.test(matn)) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (!matn || band) return;
   band = true; ayt(TR('Saqlanmoqda…'));
   const { javob, xato } = await amal({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), matn });
   band = false;
   if (xato) return;
-  if (javob) { if ($('matn').value.trim() === matn && javob.some(x => /^(🤝|✅|🟢|🔴)/u.test(x))) $('matn').value = ''; return; }
+  if (javob) { if ($('matn').value.trim() === matn && javob.some(x => /^(🤝|✅|🟢|🔴|🎯|🔁)/u.test(x))) $('matn').value = ''; return; }
   otkaz = true; $('f').requestSubmit(); otkaz = false;
 }, true);
 addEventListener('hashchange', bolim);
