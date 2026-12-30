@@ -38,6 +38,9 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /excel – yozuvlarni Excel qilib olish
 /eslatma – kechki eslatma
 /til – tilni almashtirish 🇺🇿 🇷🇺
+/dost – do'st taklif qilish
+/aloqa – savol yoki muammo yozish
+/shartlar – shartlar va maxfiylik
 /ochirish – hamma ma'lumotimni o'chirish`,
   salom: ism => `👋 Salom${ism ? ', ' + ism : ''}! Men Cho'ntakman, pulingiz qayerga ketayotganini yozib boraman.`,
   tilOk: "O'zbekcha yozaveraman. Masalan: obed 35 ming",
@@ -89,7 +92,14 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   oxshash: s => `"${s}" ga o'xshash bir nechta ism bor. To'liqroq yozing yoki /qarz dan tanlang.`, kopQarz: s => `${s} bilan bir nechta ochiq qarz bor. /qarz dan keraklisini tanlab, Muddat ni bosing.`,
   ochiqYoq: s => `${s} bilan bunday ochiq qarz topilmadi, hech narsa yozmadim. Ro'yxat: /qarz`, ortiq: (i, a, b) => `${i} bilan qarz qoldig'i ${a}, siz ${b} yozdingiz. Tekshirib qayta yozing.`,
   eslatma: '🔔 Qarz eslatmasi', kunSoz: ['Muddati kecha edi', 'Bugun', 'Ertaga'], eslat: (x, s) => x.b === 'b' ? `${x.ism} sizga ${s} qaytaradi` : `siz ${s} qaytarasiz (${x.ism})`,
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
+  dost: { yoq: "Havola hali tayyor emas. Birozdan keyin qayta urinib ko'ring.", yubor: "📤 Do'stga yuborish", ulash: "Cho'ntak AI: pulim qayerga ketayotganini shu bot yozib boradi. Oddiy yozasan yoki ovozda aytasan.",
+    matn: (u, n) => `🎁 Do'st taklif qiling\n\nSizning havolangiz:\n${u}\n\nShu havola orqali kelgan do'stlar: ${n}\n\nHozir bot hamma uchun bepul. Pullik Pro obuna ochilganda, uni sotib olgan har bir do'stingiz uchun o'z obunangizga 5% chegirma olasiz: 1 do'st 5%, 2 do'st 10%, 20 do'st 100%.`,
+    keldi: n => `🎉 Havolangiz orqali yangi do'st qo'shildi! Jami: ${n}` },
+  shart: { rozi: "Davom etsangiz, shartlarga rozi bo'lasiz: /shartlar", och: "📄 To'liq o'qish",
+    matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
+  aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
+    kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
 };
 const ru = {
   kod: 'ru', pul: n => raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -120,6 +130,9 @@ const ru = {
 /excel – выгрузить записи в Excel
 /eslatma – вечернее напоминание
 /til – сменить язык 🇺🇿 🇷🇺
+/dost – пригласить друга
+/aloqa – задать вопрос
+/shartlar – условия и конфиденциальность
 /ochirish – удалить все мои данные`,
   salom: ism => `👋 Здравствуйте${ism ? ', ' + ism : ''}! Я Cho'ntak, записываю, куда уходят ваши деньги.`,
   tilOk: 'Буду писать по-русски. Например: обед 35 тысяч',
@@ -171,7 +184,14 @@ const ru = {
   oxshash: s => `Имён, похожих на «${s}», несколько. Напишите полнее или выберите в /qarz.`, kopQarz: s => `С этим человеком (${s}) несколько открытых долгов. Выберите нужный в /qarz и нажмите «Срок».`,
   ochiqYoq: s => `Не нашёл такого открытого долга (${s}), ничего не записал. Список: /qarz`, ortiq: (i, a, b) => `Остаток долга (${i}): ${a}, а вы написали ${b}. Проверьте и напишите ещё раз.`,
   eslatma: '🔔 Напоминание о долге', kunSoz: ['Срок был вчера', 'Сегодня', 'Завтра'], eslat: (x, s) => x.b === 'b' ? `вам вернут ${s} (${x.ism})` : `вы возвращаете ${s} (${x.ism})`,
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', qarz: 'Долги', eslatma: 'Вечернее напоминание', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
+  dost: { yoq: 'Ссылка пока не готова. Попробуйте чуть позже.', yubor: '📤 Отправить другу', ulash: "Cho'ntak AI: бот записывает, куда уходят мои деньги. Пишешь простыми словами или говоришь голосом.",
+    matn: (u, n) => `🎁 Пригласите друга\n\nВаша ссылка:\n${u}\n\nДрузей пришло по ссылке: ${n}\n\nСейчас бот бесплатный для всех. Когда появится платная подписка Pro, за каждого друга, который её купит, вы получите скидку 5% на свою подписку: 1 друг 5%, 2 друга 10%, 20 друзей 100%.`,
+    keldi: n => `🎉 По вашей ссылке пришёл новый друг! Всего: ${n}` },
+  shart: { rozi: 'Продолжая, вы принимаете условия: /shartlar', och: '📄 Читать полностью',
+    matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
+  aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
+    kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

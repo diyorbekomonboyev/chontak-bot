@@ -29,7 +29,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     ch.push([usul, d]); r.end(JSON.stringify({ ok: true, result: usul === 'getFile' ? { file_path: 'voice/' + d.file_id } : { username: 'sinov_bot' } }));
   }); }).listen(TG);
   const papka = fs.mkdtempSync(path.join(os.tmpdir(), 'chontak-'));
-  const w = spawn('npx', ['wrangler', 'dev', '--test-scheduled', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit'],
+  const w = spawn('npx', ['wrangler', 'dev', '--test-scheduled', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit', '--var', 'ADMIN_ID:20'],
     { detached: true, env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '', WRANGLER_SEND_METRICS: 'false' } });
   let log = ''; w.stdout.on('data', x => log += x); w.stderr.on('data', x => log += x);
   let kod = 0;
@@ -196,6 +196,25 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     await hook(bos(13, 'hammasi')); await hook(msg(13, 550, '/limit')); assert.match(xb().text, /Hali limit yo'q/);
     // hech bir ruscha javobda o'zbekcha matn qolmagan
     for (const [, x] of ch.filter(x => x[1].chat_id === 7 && /[а-я]/i.test(x[1].text || ''))) assert.doesNotMatch(x.text, /so'm|qarz(?!\b)|Muddat|Balans|yozing/);
+    // do'st taklifi
+    await hook(msg(21, 600, '/dost')); const hv = xb().text.match(/t\.me\/sinov_bot\?start=(d[0-9a-f]{12})/)[1]; await hook(msg(21, 601, '/dost')); assert.ok(xb().text.includes(hv)); assert.ok(tm().includes('t.me/share/url')); assert.ok(!hv.includes('21') || hv.length === 13);
+    const uch = n => ch.filter(x => x[1].chat_id === n && /yangi do'st/.test(x[1].text)).map(x => x[1].text);
+    await hook(msg(22, 602, '/start ' + hv)); await hook(msg(22, 602, '/start ' + hv)); await hook(msg(21, 603, '/start ' + hv)); await hook(msg(13, 604, '/start ' + hv)); await hook(msg(23, 605, '/start d000000000000')); await hook(msg(24, 606, '/start ' + hv));
+    assert.equal(uch(21).length, 2); assert.match(uch(21)[1], /Jami: 2/); await hook(msg(21, 607, '/dost')); assert.match(xb().text, /kelgan do'stlar: 2/);
+    await hook(bos(24, 'hammasi')); await hook(msg(21, 608, '/dost')); assert.match(xb().text, /kelgan do'stlar: 1/);
+    // shartlar
+    await hook(msg(22, 610, '/shartlar')); assert.ok(tm().includes('/shartlar?til=uz')); const sh = await (await fetch(A + '/shartlar')).text(); assert.match(sh, /Foydalanish shartlari/); assert.match(sh, /Условия использования/); await hook(bos(22, 'tl:uz')); assert.match(xb().text, /\/shartlar/); await hook(bos(22, 'bs'));
+    // savol: odam -> egasi -> odam
+    const jv = (id, n, text, asl) => { const u = msg(id, n, text); u.message.reply_to_message = { message_id: 1, text: asl, from: { id: 1, is_bot: true } }; return u; }, songi = id => ch.filter(x => x[0] === 'sendMessage' && x[1].chat_id === id).at(-1)[1];
+    await hook(msg(22, 620, '/aloqa')); assert.ok(songi(22).reply_markup.force_reply); await hook(jv(22, 621, 'pulim 50 ming yechildi', songi(22).text));
+    assert.equal((await Q(22)).yozuvlar.length, 0); assert.match(songi(20).text, /^✉️ Savol #22\npulim 50 ming/); assert.match(songi(22).text, /yuborildi/);
+    const sv = songi(20).text; await hook(jv(20, 622, 'Tekshirdim, 50 ming qaytdi', sv)); assert.match(songi(22).text, /Bot egasidan javob:\n\nTekshirdim/); assert.match(songi(20).text, /Javobingiz yuborildi/);
+    const bn = ch.filter(x => x[1].chat_id === 21).length; await hook(jv(22, 623, 'soxta', '✉️ Savol #21\nx')); assert.equal(ch.filter(x => x[1].chat_id === 21).length, bn);   // egasi bo'lmagan odam boshqaga yoza olmaydi
+    for (let i = 0; i < 4; i++) await hook(msg(22, 630 + i, '/aloqa salom')); assert.match(songi(22).text, /5 tagacha/); await hook(jv(22, 640, 'taksi 5 ming', 'boshqa xabar')); assert.equal((await Q(22)).yozuvlar.length, 1);
+    // statistika faqat egasiga; ADMIN_ID yo'q bo'lsa faqat so'raganning o'z raqami
+    const eg = await import('./src/egasi.js'); assert.match(await eg.statistika({}, 77), /ADMIN_ID[\s\S]*\n77$/); assert.equal(await eg.statistika({ ADMIN_ID: 'x' }, 77).then(t => /Jami/.test(t)), false); assert.equal(await eg.aloqa({ aloqa: { yoq: 'yoq' } }, {}, null, 77, {}, 'salom', true), 'yoq');
+    await hook(msg(22, 650, '/statistika')); assert.doesNotMatch(songi(22).text, /Jami odam|Telegram raqamingiz/); await hook(msg(20, 651, '/statistika')); assert.match(songi(20).text, /Jami odam: \d+[\s\S]*Qaytganlar: bir haftadan oldin kelgan \d+ odamdan \d+[\s\S]*taklifi bilan kelgan: 1 \(1 kishi/);
+    await hook(msg(7, 660, '/dost')); assert.match(songi(7).text, /Пригласите друга/); await hook(msg(7, 661, '/aloqa')); await hook(msg(7, 662, '/shartlar')); assert.ok(tm().includes('til=ru')); await hook(bos(21, 'hammasi'));
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });
     console.log('Hamma sinovdan o\'tdi');
   } catch (e) { kod = 1; console.error(e, '\n', log.slice(-1500)); }
