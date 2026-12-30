@@ -47,7 +47,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     assert.equal(await hook(msg(1, 1, '/start')), 200);
     await hook(msg(1, 2, 'obed 35 ming, taksi 20 ming')); await hook(msg(1, 2, 'obed 35 ming, taksi 20 ming'));
     let [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
-    assert.match(ch.at(-1)[1].text, /20 000 so'm/);
+    assert.ok(ch.some(x => /20 000 so'm/.test(x[1].text))); assert.equal(ch.filter(x => /Hozir qancha pulingiz/.test(x[1].text)).length, 1);
     // ikki odam bir-birini ko'rmaydi va o'zgartira olmaydi
     [, d] = await sor('men', 2); assert.equal(d.yozuvlar.length, 0);
     await hook(bos(2, 'o:tg2-0')); await sor('yozuv', 2, { 'tg2-0': { o: true } });
@@ -64,7 +64,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     [, d] = await sor('men', 2); assert.equal(d.sozlama.ism, 'Aziza'); assert.equal(d.yozuvlar.find(x => x.id === 'tg5-0').k, 'sovga');
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);
     // hammasini o'chirish faqat o'ziniki
-    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz' });
+    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz', boshlangich: 0 });
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     // ovozli xabar
     await hook(ovoz(3, 20, 'yaxshi')); [, d] = await sor('men', 3);
@@ -103,7 +103,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     d = await Q(); assert.equal(d.qarzlar.find(q => q.ism === 'Olim').r, 300000); assert.equal(d.qarzlar[0].m, kunQ(1)); assert.equal((await Q(6)).qarzlar.length, 0);
     // eslatma: faqat bir marta
     await hook(bos(5, 'qd:tg104-1:1'));
-    const esl = async () => { const n = ch.length, j = await fetch(A + '/__scheduled?cron=*+*+*+*+*'); assert.equal(j.status, 200); await new Promise(r => setTimeout(r, 300)); return ch.slice(n).filter(x => /^🔔/.test(x[1].text)); };
+    const esl = async () => { const n = ch.length, j = await fetch(A + '/__scheduled?cron=*/10+4-5+*+*+*'); assert.equal(j.status, 200); await new Promise(r => setTimeout(r, 300)); return ch.slice(n).filter(x => /^🔔/.test(x[1].text)); };
     let e = await esl(); assert.equal(e.length, 1); assert.equal(e[0][1].chat_id, 5); assert.match(e[0][1].text, /Ertaga: Olim sizga 300 000[\s\S]*Ertaga: siz 1 000 000 so'm qaytarasiz \(Anvar\)/); assert.equal((await esl()).length, 0);
     // yopish ikki marta bosilsa ham bitta to'lov
     await Promise.all([hook(bos(5, 'qy:tg100-0')), hook(bos(5, 'qy:tg100-0'))]); d = await Q(); assert.equal(d.qarzlar.length, 2); assert.equal(balans(d), 965000);
@@ -118,7 +118,8 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     // rus tili
     await hook(msg(7, 200, '/start')); assert.match(oxirgiXabar(), /Tilni tanlang[\s\S]*Выберите язык/);
     await hook(bos(7, 'tl:ru')); assert.match(oxirgiXabar(), /Здравствуйте/); assert.equal((await Q(7)).til, 'ru');
-    await hook(msg(7, 201, 'обед 35 тысяч')); assert.equal(oxirgiXabar(), '🔴 Расход: −35 000 сум\nЕда\nОбед'); assert.ok(tugmalar().includes('Удалить'));
+    assert.match(oxirgiXabar(), /Сколько у вас сейчас денег/); await hook(bos(7, 'bs'));
+    await hook(msg(7, 201, 'обед 35 тысяч')); const kr = ch.filter(x => x[0] === 'sendMessage').at(-2)[1]; assert.equal(kr.text, '🔴 Расход: −35 000 сум\nЕда\nОбед'); assert.ok(JSON.stringify(kr.reply_markup).includes('Удалить')); assert.match(oxirgiXabar(), /Можно и голосом/);
     await hook(msg(7, 202, 'дал Олиму в долг 500 тысяч до завтра')); assert.match(oxirgiXabar(), /Вам должны: Олим\n500 000 сум\nСрок: .*завтра/);
     await hook(msg(7, 203, 'Олим вернул 200 тысяч')); assert.match(oxirgiXabar(), /Вам вернули \(Олим\): 200 000 сум\nОсталось: 300 000 сум/);
     await hook(msg(7, 204, '/qarz')); assert.match(oxirgiXabar(), /Вам вернут: 300 000 сум/); await hook(msg(7, 205, '/oy')); assert.match(oxirgiXabar(), /Этот месяц[\s\S]*Еда: 35 000 сум/);
@@ -126,8 +127,38 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     e = await esl(); assert.equal(e.length, 1); assert.match(e[0][1].text, /Завтра: вам вернут 300 000 сум \(Олим\)/);
     const st = stt.length; await hook(ovoz(7, 208, 'jim')); assert.match(oxirgiXabar(), /Не расслышал/); assert.ok(stt[st][1].includes('rus'));
     await hook(ovoz(7, 209, 'buzuq-invalid_api_key')); assert.match(oxirgiXabar(), /неверный ключ/);
-    assert.equal((await sor('til', 7, { til: 'xx' }))[0], 400); await sor('til', 7, { til: 'uz' }); await hook(msg(7, 210, 'taksi 5 ming')); assert.match(oxirgiXabar(), /Chiqim/); await sor('til', 7, { til: 'ru' });
+    assert.equal((await sor('til', 7, { til: 'xx' }))[0], 400); await sor('til', 7, { til: 'uz' }); await hook(msg(7, 210, 'taksi 5 ming')); assert.ok(ch.slice(-3).some(x => /Chiqim: −5 000/.test(x[1].text))); await sor('til', 7, { til: 'ru' });
     assert.ok(ch.some(x => x[0] === 'setMyDescription' && x[1].language_code === 'ru'));
+    // balans
+    const xb = () => ch.filter(x => x[0] === 'sendMessage').at(-1)[1], tm = () => JSON.stringify(ch.filter(x => /^(send|edit)Message/.test(x[0]) && x[1].reply_markup).at(-1)[1].reply_markup), B = async id => { const d = await Q(id); return d.boshlangich + balans(d); };
+    await hook(msg(8, 300, '/start')); await hook(bos(8, 'tl:uz')); assert.match(xb().text, /Men Cho'ntakman[\s\S]*Hozir qancha pulingiz bor/); assert.ok(xb().text.length < 250);
+    await hook(msg(8, 301, '500')); assert.match(xb().text, /500 mingmi/);
+    await hook(msg(8, 302, 'naqd 500 ming, kartada 2 mln')); await hook(msg(8, 302, 'naqd 500 ming, kartada 2 mln'));
+    assert.match(xb().text, /Balans: 2 500 000 so'm[\s\S]*sinab ko'ring/); d = await Q(8); assert.equal(d.yozuvlar.length, 0); assert.equal(await B(8), 2500000);
+    await hook(msg(8, 303, 'obed 35 ming')); assert.equal(await B(8), 2465000); assert.match(xb().text, /Ovozda aytsangiz/);
+    await hook(msg(8, 304, '50 ming')); assert.equal(await B(8), 2415000);                       // savol yo'q: oddiy chiqim
+    await hook(msg(8, 305, '/balans')); assert.match(xb().text, /Balans: 2 415 000/); await hook(bos(8, 'bk')); await hook(msg(8, 306, 'taksi 15 ming')); assert.equal(await B(8), 2400000);
+    await hook(msg(8, 307, '10 ming')); assert.equal(await B(8), 2390000);                       // boshqa gap yozilgach savol bekor
+    await hook(msg(8, 308, 'balans 1 mln')); assert.equal(await B(8), 1000000); await hook(msg(8, 309, '/oy')); assert.match(xb().text, /Balans: 1 000 000/);
+    await hook(msg(8, 310, '/balans 3 mln')); assert.equal(await B(8), 3000000);
+    await hook(bos(8, 'tl:uz')); assert.match(xb().text, /yozaveraman/);                         // til almashsa balans qayta so'ralmaydi
+    [, d] = await sor('qarz', 8, { id: 'bb', matn: 'balans 4 mln' }); assert.match(d.javob[0], /Balans: 4 000 000/); assert.equal(await B(8), 4000000);
+    // kategoriya tugmalari
+    await hook(msg(8, 311, 'zzbar 9 ming')); assert.ok(tm().includes('k:tg311-0:ovqat')); const kt = async id => (await Q(8)).yozuvlar.find(y => y.id === id).k;
+    await hook(bos(6, 'k:tg311-0:uy')); assert.equal(await kt('tg311-0'), 'boshqa'); await hook(bos(8, 'k:tg311-0:oylik')); await hook(bos(8, 'k:tg311-0:toString')); assert.equal(await kt('tg311-0'), 'boshqa');
+    await hook(bos(8, 'k:tg311-0:sovga')); assert.equal(await kt('tg311-0'), 'sovga'); assert.match(ch.at(-1)[1].text, /Eslab qoldim: "Zzbar"/); assert.ok(!tm().includes('k:tg311-0:ovqat'));
+    await hook(msg(8, 312, 'zzbar 7 ming')); assert.equal(await kt('tg312-0'), 'sovga'); assert.ok(tm().includes('km:tg312-0'));
+    await hook(bos(8, 'km:tg312-0')); assert.ok(tm().includes('kb:tg312-0')); await hook(bos(8, 'kb:tg312-0')); assert.ok(tm().includes('o:tg312-0'));
+    for (const [, x] of ch) for (const t of (x.reply_markup?.inline_keyboard || []).flat()) assert.ok(!t.callback_data || Buffer.byteLength(t.callback_data) <= 64);
+    // kechki eslatma: 9 bugun yozmagan, 7 va 8 yozgan, 10 o'chirib qo'ygan
+    const kech = async () => { const n = ch.length; await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 400)); return ch.slice(n).filter(x => /^🌙/.test(x[1].text)).map(x => x[1].chat_id); };
+    await hook(msg(9, 400, '/oy')); await hook(msg(10, 401, '/eslatma')); assert.match(xb().text, /yoqilgan/); await hook(bos(10, 'es:0'));
+    // 11 - uzoqdan beri jim, 12 - uch kun oldin yozgan
+    const eski = n => Date.now() - n * 864e5, sql = [11, 12].map(i => `INSERT INTO odam(id, qoshildi) VALUES(${i}, '2026-01-01'); INSERT INTO yozuv VALUES(${i}, 'a', 'chiqim', 5, 'uy', '', '2026-01-01', ${eski(i === 11 ? 9 : 3)}, 0);`).join(' ');
+    await new Promise((ok, x) => require('child_process').execFile('npx', ['wrangler', 'd1', 'execute', 'chontak', '--local', '--persist-to', papka, '--command', sql], { env: { ...process.env, WRANGLER_SEND_METRICS: 'false' } }, (e, o, q) => e ? x(Error(o + q)) : ok()));
+    let kk = await kech(); assert.ok(kk.includes(12)); assert.ok(!kk.includes(11)); assert.ok(kk.includes(9)); for (const i of [8, 7, 10]) assert.ok(!kk.includes(i), 'kechki ' + i); assert.equal(new Set(kk).size, kk.length); assert.deepEqual(await kech(), []);
+    await hook(bos(10, 'es:1')); assert.deepEqual(await kech(), [10]);
+    await hook(bos(8, 'hammasi')); assert.equal((await Q(8)).boshlangich, 0);
     // hech bir ruscha javobda o'zbekcha matn qolmagan
     for (const [, x] of ch.filter(x => x[1].chat_id === 7 && /[а-я]/i.test(x[1].text || ''))) assert.doesNotMatch(x.text, /so'm|qarz(?!\b)|Muddat|Balans|yozing/);
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });

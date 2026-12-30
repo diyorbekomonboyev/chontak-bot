@@ -67,7 +67,7 @@ function chiz() {
   $('oynomi').textContent = `${OY[+oy.slice(5) - 1]} ${oy.slice(0, 4)}`;
   $('key').disabled = oy >= bugun.slice(0, 7);
   if (!tayyor && !h.length) return;
-  $('balans').textContent = pul(jami(h, 'kirim') - jami(h, 'chiqim'));
+  $('balans').textContent = pul((window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim'));
   $('kir').textContent = pul(k); $('chi').textContent = pul(c);
   $('bosh').hidden = y.length > 0; $('q').hidden = !y.length;
   $('hisobot').innerHTML = hisobot(y, k, c);
