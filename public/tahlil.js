@@ -145,6 +145,6 @@ function orgatilgan(m, tur, lugat) {
     if ((t === k || k.length > 2 && mos(t, k)) && KATEGORIYALAR[lugat[k]] && [tur, null].includes(KATEGORIYALAR[lugat[k]][1])) return lugat[k];
   return null;
 }
-return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan };
+return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan, tozala, oddiylar };
 })();
 if (typeof module !== 'undefined') module.exports = Tahlil;

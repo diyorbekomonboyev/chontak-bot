@@ -21,6 +21,7 @@ async function yukla() {
   const n = yozilmoqda, d = await sorov('men');
   if (n !== yozilmoqda) return;                          // shu orada yozilgan bo'lsa, eski javobni tashlaymiz
   yozuvlar = Object.fromEntries(d.yozuvlar.map(({ id, ...y }) => [id, { ...y, o: false }])); sozlama = d.sozlama; lugat = d.lugat;
+  window.QARZLAR = d.qarzlar; dispatchEvent(new Event('qarzlar'));
   tarqat();
 }
 const hujjat = id => ({
@@ -31,6 +32,7 @@ const hujjat = id => ({
     yozilmoqda++;
     await sorov('yozuv', q);
     yozilmoqda++;
+    if (window.QARZLAR?.length || Object.keys(q).some(k => /^(tg|i|y)/.test(k))) setTimeout(() => yukla().catch(() => {}));   // to'lov o'zgargan bo'lsa, qarz qoldig'i ham o'zgaradi
     for (const k in q) if (q[k].d || yozuvlar[k]) yozuvlar[k] = { ...yozuvlar[k], ...q[k] };
     tarqat();
   },
@@ -50,6 +52,7 @@ const u = T?.initDataUnsafe?.user || {};
 const user = { id: async () => String(u.id), me: async () => ({ id: String(u.id), name: [u.first_name, u.last_name].filter(Boolean).join(' '), avatarUrl: /^https:\/\//.test(u.photo_url || '') ? u.photo_url : '' }) };
 if (bor) {
   window.claude = { use: async n => n === 'db' ? db : user };
+  window.qarzSorov = async d => { yozilmoqda++; try { return await sorov('qarz', d); } finally { yozilmoqda++; await yukla().catch(() => {}); } };
   T.ready(); T.expand();
   try { T.disableVerticalSwipes?.(); } catch {}
 } else {

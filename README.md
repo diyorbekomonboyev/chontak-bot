@@ -16,5 +16,6 @@ Token hech qachon repozitoriyga yozilmaydi.
 ## Tuzilishi
 
 - `src/index.js`: server (bot, API, D1 baza)
+- `src/qarz.js`: qarz haqidagi gapni tushunadi (kim, qancha, qachongacha); eslatma har kuni ertalab cron orqali ketadi
 - `public/`: ilova; `tahlil.js` gapni tushunadi
 - `npm test`: serverni soxta Telegram bilan sinaydi

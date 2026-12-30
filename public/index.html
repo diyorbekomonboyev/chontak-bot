@@ -71,6 +71,10 @@ dialog label{display:block;font-size:16px;margin-top:8px;color:var(--dim)}dialog
 .tug{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.tug .asos{flex:1 0 100%;order:-1}.tug button{flex:1}#ochir{color:var(--red)}
 #exato{color:var(--red);margin-top:10px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Qarzlar bo'limi */
+nav{grid-template-columns:repeat(3,1fr)}nav a{flex-direction:column;gap:1px;font-size:15px;min-height:54px}
+.qjami{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:16px}.qjami p{background:var(--sirt);border-radius:20px;padding:14px;font-size:15px;color:var(--dim)}
+.qjami b{display:block;color:var(--ink);font:500 clamp(17px,5vw,24px)/1.3 "Space Grotesk",Inter,sans-serif}.otgan{color:var(--red)!important}
 </style></head><body>
 <main><div class="in">
 <section id="kartab" class="karta"><button id="men" aria-label="Profilni o'zgartirish"><span class="yuz" data-yuz></span><span><h1 id="ism">Cho'ntak</h1><small id="tag">Profilni sozlash</small></span></button><p>Balans</p><p id="balans" class="num">…</p>
@@ -81,11 +85,12 @@ dialog label{display:block;font-size:16px;margin-top:8px;color:var(--dim)}dialog
 <input id="q" type="search" placeholder="Qidirish" aria-label="Yozuvlardan qidirish" autocomplete="off" hidden>
 <div id="royxat"></div></section>
 <section id="hisobot" hidden></section>
+<section id="qarzlar" hidden></section>
 <div class="oxir"></div>
 </div></main>
 <footer><div class="in"><div id="xabar" role="status"></div>
 <form id="f"><input id="matn" placeholder="obed 35 ming" aria-label="Kirim yoki chiqim" autocomplete="off" enterkeyhint="send"><button>Yozish</button></form>
-<nav aria-label="Bo'limlar"><a href="#yozuv"><svg class="b" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Yozuvlar</a><a href="#hisob"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z"/></svg>Hisobot</a></nav></div></footer>
+<nav aria-label="Bo'limlar"><a href="#yozuv"><svg class="b" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Yozuvlar</a><a href="#hisob"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z"/></svg>Hisobot</a><a href="#qarz"><svg class="b" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Qarzlar</a></nav></div></footer>
 <dialog id="d" aria-labelledby="dt"><form id="ef"><h2 id="dt">Yozuvni tuzatish</h2>
 <label>Summa, so'm<input id="esumma" inputmode="numeric" autocomplete="off"></label>
 <label>Izoh<input id="eizoh" maxlength="80" autocomplete="off"></label>
@@ -106,4 +111,5 @@ dialog label{display:block;font-size:16px;margin-top:8px;color:var(--dim)}dialog
 <script src="ulagich.js"></script>
 <script src="tahlil.js"></script>
 <script src="app.js"></script>
+<script src="qarz.js"></script>
 </body></html>

@@ -1,5 +1,6 @@
 // Cho'ntak serveri: Telegram bot, Mini App uchun API va D1 baza.
 import Tahlil from '../public/tahlil.js';
+import { qarzTahlil, qoshKun, farq } from './qarz.js';
 const { tahlil, KATEGORIYALAR: KAT, orgatilgan } = Tahlil;
 
 const ENG_KOP_YOZUV = 20000, OVOZ_SONIYA = 60, OVOZ_KUNIGA = 40, UMR = 48 * 3600;
@@ -18,6 +19,12 @@ const baza = env => tayyor ??= env.DB.batch([
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS yozuv(odam INTEGER NOT NULL, id TEXT NOT NULL, t TEXT NOT NULL, s INTEGER NOT NULL, k TEXT NOT NULL,
     i TEXT NOT NULL, d TEXT NOT NULL, v INTEGER NOT NULL, o INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS ovoz(odam INTEGER PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL)`),
+  // qarz: b='b' sizga qarz, 'o' sizning qarzingiz; m - muddat; e - oxirgi eslatma kuni. Qaytarilgan pul - oddiy yozuv, qtolov uni qarzga bog'laydi.
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS qarz(odam INTEGER NOT NULL, id TEXT NOT NULL, b TEXT NOT NULL, ism TEXT NOT NULL, s INTEGER NOT NULL, m TEXT,
+    d TEXT NOT NULL, v INTEGER NOT NULL, o INTEGER NOT NULL DEFAULT 0, e TEXT NOT NULL DEFAULT '', PRIMARY KEY(odam, id)) WITHOUT ROWID`),
+  env.DB.prepare(`CREATE INDEX IF NOT EXISTS qarz_m ON qarz(m) WHERE o=0`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS qtolov(odam INTEGER NOT NULL, id TEXT NOT NULL, qarz TEXT NOT NULL, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
+  env.DB.prepare(`CREATE INDEX IF NOT EXISTS qtolov_q ON qtolov(odam, qarz)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS tizim(kalit TEXT PRIMARY KEY, qiymat TEXT NOT NULL)`),
 ]).catch(e => { tayyor = null; throw e; });
 const royxatga = (env, id) => env.DB.prepare('INSERT OR IGNORE INTO odam(id, qoshildi) VALUES(?, ?)').bind(id, kun()).run();
@@ -25,6 +32,113 @@ const qoshish = (env, odam, id, y, almash) => env.DB.prepare(`INSERT INTO yozuv(
   almash ? 'UPDATE SET t=excluded.t,s=excluded.s,k=excluded.k,i=excluded.i,d=excluded.d,v=excluded.v,o=excluded.o' : 'NOTHING'}`)
   .bind(odam, id, y.t, y.s, y.k, y.i, y.d, y.v, y.o ? 1 : 0);
 const belgila = (env, odam, id, o) => env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND id=?').bind(o ? 1 : 0, odam, id);
+
+// --- qarzlar ---
+const ENG_KOP_QARZ = 1000;
+const QOLDI = `q.s - COALESCE((SELECT SUM(y.s) FROM qtolov t JOIN yozuv y ON y.odam=t.odam AND y.id=t.id WHERE t.odam=q.odam AND t.qarz=q.id AND y.o=0), 0)`;
+const ochiqlar = async (env, odam) => (await env.DB.prepare(`SELECT * FROM (SELECT q.id, q.b, q.ism, q.s, q.m, q.d, q.v, ${QOLDI} r FROM qarz q WHERE q.odam=? AND q.o=0) WHERE r>0 ORDER BY m IS NULL, m, d, v`).bind(odam).all()).results;
+const qarzOl = (env, odam, id) => env.DB.prepare(`SELECT q.*, ${QOLDI} r, EXISTS(SELECT 1 FROM yozuv y WHERE y.odam=q.odam AND y.id=q.id AND y.o=0) naqd FROM qarz q WHERE q.odam=? AND q.id=?`).bind(odam, id).first();
+const sanaYoz = d => d.split('-').reverse().join('.');
+function muddatYoz(m) {
+  if (!m) return "Muddat qo'yilmagan";
+  const n = farq(m, kun());
+  return `Muddat: ${sanaYoz(m)} (${n > 1 ? n + ' kun qoldi' : n === 1 ? 'ertaga' : n === 0 ? 'bugun' : `${-n} kun o'tib ketdi`})`;
+}
+const kimga = q => q.b === 'b' ? `Sizga qarz: ${q.ism}` : `Sizning qarzingiz: ${q.ism}`;
+const qarzMatn = q => `🤝 ${kimga(q)}\n` + (q.r <= 0 ? `${pul(q.s)}\n✅ To'liq yopilgan` :
+  `${q.r < q.s ? `Qoldi: ${pul(q.r)} (jami ${pul(q.s)})` : pul(q.s)}\n${muddatYoz(q.m)}`) + (q.naqd ? '' : "\nBalansga qo'shilmagan");
+const qarzTugma = q => ({ inline_keyboard: [...q.r > 0 ? [[{ text: q.b === 'b' ? 'Hammasi qaytdi' : "Hammasini to'ladim", callback_data: 'qy:' + q.id }]] : [],
+  [...q.r > 0 ? [{ text: 'Muddat', callback_data: 'qm:' + q.id }] : [], { text: "O'chirish", callback_data: 'qo:' + q.id }]] });
+const MUDDATLAR = [['Ertaga', 1], ['1 hafta', 7], ['2 hafta', 14], ['1 oy', 30], ['3 oy', 90], ['Muddatsiz', 0]];
+function royxatMatn(r) {
+  if (!r.length) return { text: "🤝 Ochiq qarz yo'q.\n\nQo'shish uchun shunday yozing:\n• Olimga 500 ming qarz berdim, 15-yanvargacha\n• Anvardan 1 mln qarz oldim" };
+  const bol = (b, sar) => { const x = r.filter(q => q.b === b); return x.length ? `\n\n${sar}: ${pul(x.reduce((a, q) => a + q.r, 0))}\n` + x.slice(0, 40).map(q => `• ${q.ism}: ${pul(q.r)}${q.m ? `, ${sanaYoz(q.m)}${q.m < kun() ? " ⚠️ muddati o'tgan" : ''}` : ''}`).join('\n') : ''; };
+  return { text: '🤝 Qarzlar' + bol('b', '🟢 Sizga qaytarishadi') + bol('o', '🔴 Siz qaytarasiz'),
+    tugma: { inline_keyboard: r.slice(0, 20).map(q => [{ text: `${q.ism}: ${pul(q.r)}`, callback_data: 'qk:' + q.id }]) } };
+}
+const tolovlar = (env, odam, q, id, s, d, v) => [
+  qoshish(env, odam, id, { t: q.b === 'b' ? 'kirim' : 'chiqim', s, k: 'qarz', i: `${q.ism}: qarz ${q.b === 'b' ? 'qaytdi' : "to'landi"}`, d, v }, false),
+  env.DB.prepare('INSERT OR IGNORE INTO qtolov VALUES(?,?,?)').bind(odam, id, q.id)];
+const tolovMatn = (q, s, qoldi) => `✅ ${q.b === 'b' ? `${q.ism} qaytardi` : `${q.ism}: to'ladingiz`}: ${pul(s)}\n${qoldi > 0 ? `Qoldi: ${pul(qoldi)}` : 'Qarz yopildi'}`;
+const bekor = id => ({ inline_keyboard: [[{ text: 'Bekor qilish', callback_data: 'o:' + id }]] });
+/** Qarzni to'liq yopadi. Ikki marta bosilsa ham bitta to'lov yoziladi. */
+async function qarzYop(env, odam, id) {
+  const q = await qarzOl(env, odam, id);
+  if (!q || q.o || q.r <= 0) return null;
+  const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM qtolov WHERE odam=? AND qarz=?').bind(odam, id).first();
+  const y = `y${n}-${id}`;
+  await env.DB.batch(tolovlar(env, odam, q, y, q.r, kun(), Date.now()));
+  return { text: tolovMatn(q, q.r, 0), tugma: bekor(y) };
+}
+const qarzBelgi = (env, odam, id, o) => env.DB.batch([env.DB.prepare('UPDATE qarz SET o=? WHERE odam=? AND id=?').bind(o ? 1 : 0, odam, id), belgila(env, odam, id, o)]);
+
+const QARZ_XATO = {
+  qancha: 'Qancha qaytganini summa bilan yozing. Masalan: Olim 200 ming qaytardi',
+  kim: "Kim bilan ekanini ham yozing. Masalan: Olimga 500 ming qarz berdim",
+  yon: "Kim kimga qarz ekanini tushunmadim. Shunday yozing:\n• Olimga 500 ming qarz berdim\n• Olimdan 500 ming qarz oldim\n• Olim 200 ming qaytardi",
+  summa: 'Qancha ekanini ham yozing. Masalan: Olimga 500 ming qarz berdim',
+  sana: 'Har bir qarzni alohida xabarda yozing, muddatlari aralashib ketmasin.',
+};
+/** Qarz haqidagi gapni bajaradi; javoblar ro'yxati yoki null (qarz haqida emas). */
+async function qarzGap(env, odam, matn, pref, vaqt, asos) {
+  if (!/(qarz|nasiya|qaytar|to'?la|uz)|[қКк]арз|насия|қайтар|тўла|уз/iu.test(matn.replace(/[ʻʼ‘’`´]/g, "'"))) return null;
+  const ochiq = await ochiqlar(env, odam), n = qarzTahlil(matn, kun(), ochiq);
+  if (!n) return null;
+  if (n.royxat) return [royxatMatn(ochiq)];
+  if (n.xato === 'kop') return [{ text: `"${n.son}" ga o'xshash bir nechta ism bor. To'liqroq yozing yoki /qarz dan tanlang.` }];
+  if (n.xato) return [{ text: n.xato === 'kichik' ? kichik(n.son) : QARZ_XATO[n.xato] || XATO[n.xato] }];
+  if (n.amallar.length > 20) return [{ text: KOP }];
+  if (n.amallar.some(a => a.mos === 'kop')) return [{ text: `"${n.amallar.find(a => a.mos === 'kop').ism}" ga o'xshash bir nechta ism bor. To'liqroq yozing yoki /qarz dan tanlang.` }];
+  // Telegram xabarni takror yuborsa, ikkinchi marta bajarmaymiz
+  if (await env.DB.prepare("SELECT 1 FROM yozuv WHERE odam=?1 AND id>=?2 AND id<?3 UNION ALL SELECT 1 FROM qarz WHERE odam=?1 AND id>=?2 AND id<?3").bind(odam, pref + '-', pref + '.').first()) return [];
+  const { n: soni, q: qsoni } = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM yozuv WHERE odam=?1) n, (SELECT COUNT(*) FROM qarz WHERE odam=?1) q').bind(odam).first();
+  if (soni >= ENG_KOP_YOZUV || qsoni >= ENG_KOP_QARZ) return [{ text: TOLGAN }];
+  const ish = [], javob = [], qoldi = new Map(ochiq.map(q => [q.id, q.r]));
+  let lugat;
+  for (const [i, a] of n.amallar.entries()) {
+    const id = `${pref}-${i}`, v = vaqt + i;
+    if (a.tur === 'oddiy') {
+      const y = yozuvga(a.y, v, lugat ??= await lugatOl(env, odam));
+      ish.push(qoshish(env, odam, id, y, false)); javob.push({ text: kartaMatn(y), tugma: kartaTugma(id, asos) });
+    } else if (a.tur === 'muddat') {
+      const q = a.mos[0];
+      if (a.mos.length > 1) return [{ text: `${q.ism} bilan bir nechta ochiq qarz bor. /qarz dan keraklisini tanlab, Muddat ni bosing.` }];
+      ish.push(env.DB.prepare("UPDATE qarz SET m=?, e='' WHERE odam=? AND id=?").bind(a.m, odam, q.id));
+      javob.push({ text: qarzMatn({ ...q, m: a.m, naqd: 1 }), tugma: qarzTugma(q) });
+    } else if (a.tur === 'yangi') {
+      const q = { id, b: a.b, ism: a.ism, s: a.s, r: a.s, m: a.m, naqd: a.naqd };
+      ish.push(env.DB.prepare('INSERT OR IGNORE INTO qarz(odam,id,b,ism,s,m,d,v) VALUES(?,?,?,?,?,?,?,?)').bind(odam, id, a.b, a.ism, a.s, a.m, a.d, v));
+      if (a.naqd) ish.push(qoshish(env, odam, id, { t: a.b === 'b' ? 'chiqim' : 'kirim', s: a.s, k: 'qarz', i: `${a.ism}: qarz ${a.b === 'b' ? 'berildi' : 'olindi'}`, d: a.d, v }, false));
+      javob.push({ text: qarzMatn(q), tugma: qarzTugma(q) });
+    } else {
+      const mos = a.mos.filter(q => qoldi.get(q.id) > 0), jami = mos.reduce((x, q) => x + qoldi.get(q.id), 0);
+      if (!mos.length) return [{ text: `${a.ism} bilan bunday ochiq qarz topilmadi, hech narsa yozmadim. Ro'yxat: /qarz` }];
+      if (a.s > jami) return [{ text: `${a.ism} bilan qarz qoldig'i ${pul(jami)}, siz ${pul(a.s)} yozdingiz. Tekshirib qayta yozing.` }];
+      let s = a.s ?? jami;
+      for (const [j, q] of mos.entries()) {
+        const x = Math.min(s, qoldi.get(q.id));
+        if (x <= 0) break;
+        s -= x; qoldi.set(q.id, qoldi.get(q.id) - x);
+        ish.push(...tolovlar(env, odam, q, `${id}-${j}`, x, a.d, v));
+        javob.push({ text: tolovMatn(q, x, qoldi.get(q.id)), tugma: bekor(`${id}-${j}`) });
+      }
+    }
+  }
+  await env.DB.batch(ish);
+  return javob;
+}
+/** Muddati ertaga, bugun yoki kecha bo'lgan qarzlarni kuniga bir marta eslatadi. */
+async function eslat(env) {
+  await baza(env);
+  const b = kun(), er = qoshKun(b, 1), ke = qoshKun(b, -1);
+  const { results: r } = await env.DB.prepare(`WITH a AS (SELECT * FROM (SELECT q.odam, q.b, q.ism, q.m, ${QOLDI} r FROM qarz q WHERE q.o=0 AND q.m IN (?1, ?2, ?3) AND q.e<>?1) WHERE r>0)
+    SELECT * FROM a WHERE odam IN (SELECT DISTINCT odam FROM a ORDER BY odam LIMIT 40) ORDER BY odam, m`).bind(b, er, ke).all();
+  if (!r.length) return;
+  const g = Map.groupBy(r, q => q.odam);
+  await Promise.all([...g].map(([odam, q]) => tg(env, 'sendMessage', { chat_id: odam, reply_markup: { inline_keyboard: [[{ text: 'Qarzlar', callback_data: 'ql' }]] },
+    text: '🔔 Qarz eslatmasi\n\n' + q.slice(0, 30).map(x => `• ${x.m === er ? 'Ertaga' : x.m === b ? 'Bugun' : 'Muddati kecha edi'}: ${x.b === 'b' ? `${x.ism} sizga ${pul(x.r)} qaytaradi` : `siz ${pul(x.r)} qaytarasiz (${x.ism})`}`).join('\n') }).catch(e => console.log('eslatma', e.name))));
+  await env.DB.prepare('UPDATE qarz SET e=?1 WHERE o=0 AND m IN (?1, ?2, ?3) AND odam IN (SELECT value FROM json_each(?4))').bind(b, er, ke, JSON.stringify([...g.keys()])).run();
+}
 
 // --- Telegram imzosi ---
 async function hmac(kalit, matn) {
@@ -113,7 +227,7 @@ async function api(req, env, yol) {
     await royxatga(env, odam);
     const [o, y] = await env.DB.batch([env.DB.prepare('SELECT sozlama, lugat FROM odam WHERE id=?').bind(odam),
       env.DB.prepare('SELECT id,t,s,k,i,d,v FROM yozuv WHERE odam=? AND o=0').bind(odam)]);
-    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results });
+    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam) });
   }
   if (req.method !== 'POST') throw new Xato(404, 'yoq');
   const d = await tana(req);
@@ -127,6 +241,12 @@ async function api(req, env, yol) {
       if (n >= ENG_KOP_YOZUV) throw new Xato(409, 'joy');
       return qoshish(env, odam, id, yozuvTekshir(y), true);
     }));
+  } else if (yol === '/api/qarz') {
+    if (!/^[\w-]{1,30}$/.test(d.id)) throw new Xato(400, 'id');
+    if (matnMi(d.matn, 1000)) { const j = await qarzGap(env, odam, d.matn, 'i' + d.id.replaceAll('-', '_'), Date.now(), new URL(req.url).origin); return json({ javob: j && j.map(x => x.text) }); }
+    if (d.amal === 'yop') { const j = await qarzYop(env, odam, d.id); return json({ javob: j ? [j.text] : ['Bu qarz allaqachon yopilgan.'] }); }
+    if (d.amal !== 'ochir') throw new Xato(400, 'amal');
+    await qarzBelgi(env, odam, d.id, true);
   } else if (yol === '/api/sozlama') {
     const rasm = d.rasm || '';
     if (!matnMi(d.ism, 40) || !['toq', 'oq'].includes(d.fon) || !matnMi(rasm, 80000) || rasm && !/^data:image\/jpeg;base64,[\w+/=]+$/.test(rasm)) throw new Xato(400, 'sozlama');
@@ -147,15 +267,27 @@ const YORDAM = `Menga oddiy qilib yozing, o'zim hisoblab boraman:
 • non 8000, sut 14 ming
 • oylik tushdi 6 mln
 
+Qarzlar 🤝
+• Olimga 500 ming qarz berdim, 15-yanvargacha
+• Anvardan 1 mln qarz oldim
+• Olim 200 ming qaytardi
+Muddatidan bir kun oldin va o'sha kuni eslataman.
+
 Ovozli xabar yuborsangiz ham bo'ladi 🎙 (ovoz ElevenLabs xizmatida matnga aylantiriladi).
 
 Hisobot, diagramma va tuzatish uchun ilovani oching.
 
 /bugun – bugungi hisob
 /oy – shu oy
+/qarz – qarzlar ro'yxati
 /ochirish – hamma ma'lumotimni o'chirish`;
 const XATO = { summa_yoq: 'Summani topa olmadim. Masalan, bunday yozing: obed 35 ming', valyuta: "Hozircha faqat so'mda hisoblayman. Summani so'mda yozing.",
   katta: 'Summa juda katta chiqdi. Tekshirib qayta yozing.' };
+
+const KOP = "Bitta xabarda ko'pi bilan 20 ta yozuv bo'lsin.", TOLGAN = "Yozuvlar uchun joy to'lgan.";
+const kichik = n => `${n} so'mmi yoki ${n} mingmi? Aniq qilib yozing, masalan: obed ${n} ming`;
+const lugatOl = async (env, odam) => JSON.parse((await env.DB.prepare('SELECT lugat FROM odam WHERE id=?').bind(odam).first())?.lugat || '{}');
+const yozuvga = (y, v, lugat) => ({ t: y.tur, s: y.summa, k: orgatilgan(y.izoh, y.tur, lugat) || y.kategoriya, i: y.izoh, d: kun(y.kun), v });
 
 const kartaMatn = y => `${y.t === 'kirim' ? '🟢 Kirim: +' : '🔴 Chiqim: −'}${pul(y.s)}\n${nomi(y.k)}${y.i ? '\n' + y.i : ''}${y.d === kun() ? '' : '\n' + y.d.split('-').reverse().join('.')}`;
 const kartaTugma = (id, asos) => ({ inline_keyboard: [[{ text: "O'chirish", callback_data: 'o:' + id }, { text: 'Tuzatish', web_app: { url: asos } }]] });
@@ -187,29 +319,45 @@ async function xabar(env, x, asos) {
   if (b === '/oy') return yoz(await hisob(env, odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', 'Shu oy'), ochish);
   if (b === '/ochirish') return yoz("Hamma yozuvlaringiz va sozlamalaringiz butunlay o'chadi. Qaytarib bo'lmaydi. O'chiraymi?",
     { reply_markup: { inline_keyboard: [[{ text: "Ha, hammasini o'chir", callback_data: 'hammasi' }, { text: "Yo'q", callback_data: 'yoq' }]] } });
+  if (b === '/qarz') { const j = royxatMatn(await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
   if (b) return yoz(YORDAM, ochish);
+  const qj = await qarzGap(env, odam, matn.slice(0, 1000), 'tg' + x.message_id, x.date * 1000, asos);
+  if (qj) { for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); return; }
 
   const n = tahlil(matn.slice(0, 1000));
-  if (n.xato === 'kichik') return yoz(`${n.son} so'mmi yoki ${n.son} mingmi? Aniq qilib yozing, masalan: obed ${n.son} ming`);
+  if (n.xato === 'kichik') return yoz(kichik(n.son));
   if (n.xato) return yoz(XATO[n.xato]);
-  if (n.yozuvlar.length > 20) return yoz("Bitta xabarda ko'pi bilan 20 ta yozuv bo'lsin.");
-  const lugat = JSON.parse((await env.DB.prepare('SELECT lugat FROM odam WHERE id=?').bind(odam).first()).lugat);
+  if (n.yozuvlar.length > 20) return yoz(KOP);
+  const lugat = await lugatOl(env, odam);
   const { n: soni } = await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=?').bind(odam).first();
-  if (soni >= ENG_KOP_YOZUV) return yoz("Yozuvlar uchun joy to'lgan.");
-  const yangi = n.yozuvlar.map((y, i) => [`tg${x.message_id}-${i}`, { t: y.tur, s: y.summa, k: orgatilgan(y.izoh, y.tur, lugat) || y.kategoriya, i: y.izoh, d: kun(y.kun), v: x.date * 1000 + i }]);
+  if (soni >= ENG_KOP_YOZUV) return yoz(TOLGAN);
+  const yangi = n.yozuvlar.map((y, i) => [`tg${x.message_id}-${i}`, yozuvga(y, x.date * 1000 + i, lugat)]);
   await env.DB.batch(yangi.map(([id, y]) => qoshish(env, odam, id, y, false)));   // Telegram takror yuborsa ham bitta yozuv
   for (const [id, y] of yangi) await yoz(kartaMatn(y), { reply_markup: kartaTugma(id, asos) });
 }
 async function tugma(env, c, asos) {
-  const odam = c.from.id, x = c.message, [amal, id = ''] = (c.data || '').split(':');
+  const odam = c.from.id, x = c.message, [amal, id = '', son] = (c.data || '').split(':');
   let javob = '';
   if (x) {
     const almash = (text, reply_markup) => tg(env, 'editMessageText', { chat_id: x.chat.id, message_id: x.message_id, text, reply_markup });
     if (amal === 'hammasi') {
-      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam), env.DB.prepare('DELETE FROM ovoz WHERE odam=?').bind(odam)]);
+      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam), ...['ovoz', 'qarz', 'qtolov'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(odam))]);
       await almash("Hamma ma'lumotingiz o'chirildi.");
     } else if (amal === 'yoq') await almash("Hech narsa o'chirilmadi.");
-    else if (amal === 'o' || amal === 'q') {
+    else if (amal === 'ql') {
+      const j = royxatMatn(await ochiqlar(env, odam));
+      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: j.text, reply_markup: j.tugma });
+    } else if (['qk', 'qy', 'qm', 'qd', 'qo', 'qq'].includes(amal)) {
+      if (amal === 'qo' || amal === 'qq') await qarzBelgi(env, odam, id, amal === 'qo');
+      if (amal === 'qd') await env.DB.prepare("UPDATE qarz SET m=?, e='' WHERE odam=? AND id=?").bind(+son ? kun(-son) : null, odam, id).run();
+      const y = amal === 'qy' && await qarzYop(env, odam, id), q = !y && await qarzOl(env, odam, id);
+      if (y) await almash(y.text, y.tugma);
+      else if (!q) javob = 'Qarz topilmadi';
+      else if (amal === 'qk') await tg(env, 'sendMessage', { chat_id: x.chat.id, text: qarzMatn(q), reply_markup: qarzTugma(q) });
+      else if (amal === 'qm') await almash(qarzMatn(q) + '\n\nQachongacha?', { inline_keyboard: [0, 3].map(i => MUDDATLAR.slice(i, i + 3).map(([text, n]) => ({ text, callback_data: `qd:${id}:${n}` }))) });
+      else if (q.o) await almash(`O'chirildi: ${kimga(q)}, ${pul(q.s)}`, { inline_keyboard: [[{ text: 'Qaytarish', callback_data: 'qq:' + id }]] });
+      else await almash(qarzMatn(q), qarzTugma(q));
+    } else if (amal === 'o' || amal === 'q') {
       await belgila(env, odam, id, amal === 'o').run();
       const y = await env.DB.prepare('SELECT * FROM yozuv WHERE odam=? AND id=?').bind(odam, id).first();
       if (!y) javob = 'Yozuv topilmadi';
@@ -218,6 +366,20 @@ async function tugma(env, c, asos) {
     }
   }
   await tg(env, 'answerCallbackQuery', { callback_query_id: c.id, text: javob });
+}
+
+// Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
+const BUYRUQ_V = '2';
+let buyruqOk;
+async function buyruqlar(env) {
+  const r = await tg(env, 'setMyCommands', { commands: [{ command: 'bugun', description: 'Bugungi hisob' }, { command: 'oy', description: 'Shu oy' }, { command: 'qarz', description: 'Qarzlar' },
+    { command: 'yordam', description: 'Qanday ishlatiladi' }, { command: 'ochirish', description: "Ma'lumotlarimni o'chirish" }] });
+  if (r.ok) await env.DB.prepare("INSERT INTO tizim VALUES('buyruq', ?) ON CONFLICT(kalit) DO UPDATE SET qiymat=excluded.qiymat").bind(BUYRUQ_V).run();
+}
+async function buyruqTekshir(env) {
+  if (buyruqOk) return;
+  buyruqOk = true;
+  if ((await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='buyruq'").first())?.qiymat !== BUYRUQ_V) await buyruqlar(env);
 }
 
 // --- birinchi ochilganda botni shu serverga ulaydi ---
@@ -232,13 +394,13 @@ async function sozla(env, asos) {
   const w = await tg(env, 'setWebhook', { url: asos + '/webhook', secret_token: await maxfiy(env), allowed_updates: ['message', 'callback_query'] });
   if (!w.ok) return json({ xato: 'webhook' }, 500);
   await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: "Cho'ntak", web_app: { url: asos } } });
-  await tg(env, 'setMyCommands', { commands: [{ command: 'bugun', description: 'Bugungi hisob' }, { command: 'oy', description: 'Shu oy' },
-    { command: 'yordam', description: 'Qanday ishlatiladi' }, { command: 'ochirish', description: "Ma'lumotlarimni o'chirish" }] });
+  await buyruqlar(env);
   await env.DB.prepare("INSERT INTO tizim VALUES('bot', ?) ON CONFLICT(kalit) DO UPDATE SET qiymat=excluded.qiymat").bind(JSON.stringify({ iz, bot: men.result.username })).run();
   return json({ bot: men.result.username });
 }
 
 export default {
+  async scheduled(_, env) { if (env.BOT_TOKEN) await eslat(env); },
   async fetch(req, env) {
     const u = new URL(req.url), asos = u.origin;
     try {
@@ -250,6 +412,7 @@ export default {
         const up = await req.json();
         if (up.message) await xabar(env, up.message, asos);
         else if (up.callback_query) await tugma(env, up.callback_query, asos);
+        await buyruqTekshir(env);
         return json({});
       }
       if (u.pathname.startsWith('/api/')) return await api(req, env, u.pathname);
