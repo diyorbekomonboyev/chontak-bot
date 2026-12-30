@@ -9,6 +9,7 @@ Odam botni ochishi bilan ro'yxatdan o'tadi. Har kim faqat o'z yozuvlarini ko'rad
 2. Cloudflare'da Workers & Pages bo'limida shu repozitoriyni ulang va Deploy ni bosing. D1 baza o'zi yaratiladi.
 3. Worker sozlamalarida (Settings, Variables and Secrets) `BOT_TOKEN` nomli Secret qo'shing.
 4. `...workers.dev` havolasini bir marta oching. Bot o'zi ulanadi.
+5. Ovozli xabar uchun (ixtiyoriy) xuddi shu joyga `ELEVENLABS_API_KEY` nomli Secret qo'shing.
 
 Token hech qachon repozitoriyga yozilmaydi.
 

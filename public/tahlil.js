@@ -20,7 +20,7 @@ function tozala(m) {
     const k = h.toLowerCase(), l = KIRILL[k];
     return l === undefined ? h : h !== k ? l.slice(0, 1).toUpperCase() + l.slice(1) : l;
   }).join('');
-  return m.replace(/[ʻʼ‘’`´]/g, "'").replace(/[^\S\n]+/g, ' ').trim();
+  return m.replace(/[ʻʼ‘’`´]/g, "'").replace(/(\d) ?- ?(?=(?:ming|min|mln|million|milyon|mlrd|milliard|milyard)(?!\p{L}))/giu, '$1 ').replace(/[^\S\n]+/g, ' ').trim();
 }
 const oddiy = s => s.toLowerCase().replaceAll("'", '');
 const tokenlar = m => [...m.matchAll(TOKEN)];

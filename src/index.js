@@ -2,7 +2,7 @@
 import Tahlil from '../public/tahlil.js';
 const { tahlil, KATEGORIYALAR: KAT, orgatilgan } = Tahlil;
 
-const ENG_KOP_YOZUV = 20000, UMR = 48 * 3600;
+const ENG_KOP_YOZUV = 20000, OVOZ_SONIYA = 60, OVOZ_KUNIGA = 40, UMR = 48 * 3600;
 const matnBayt = s => new TextEncoder().encode(s);
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const json = (d, status = 200) => Response.json(d, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -17,6 +17,7 @@ const baza = env => tayyor ??= env.DB.batch([
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS odam(id INTEGER PRIMARY KEY, qoshildi TEXT NOT NULL, sozlama TEXT NOT NULL DEFAULT '{}', lugat TEXT NOT NULL DEFAULT '{}')`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS yozuv(odam INTEGER NOT NULL, id TEXT NOT NULL, t TEXT NOT NULL, s INTEGER NOT NULL, k TEXT NOT NULL,
     i TEXT NOT NULL, d TEXT NOT NULL, v INTEGER NOT NULL, o INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS ovoz(odam INTEGER PRIMARY KEY, d TEXT NOT NULL, n INTEGER NOT NULL)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS tizim(kalit TEXT PRIMARY KEY, qiymat TEXT NOT NULL)`),
 ]).catch(e => { tayyor = null; throw e; });
 const royxatga = (env, id) => env.DB.prepare('INSERT OR IGNORE INTO odam(id, qoshildi) VALUES(?, ?)').bind(id, kun()).run();
@@ -54,6 +55,32 @@ async function tg(env, usul, q = {}) {
   const d = await r.json().catch(() => ({}));
   if (!d.ok) console.log('Telegram', usul, r.status, d.description);
   return d;
+}
+
+// --- ovozli xabarni matnga aylantirish (ElevenLabs Scribe). Audio va matn bizda saqlanmaydi. ---
+const OVOZ_YOQ = 'Ovozni hozir taniy olmadim. Birozdan keyin qayta yuboring yoki matn qilib yozing.';
+async function ovozMatni(env, odam, v) {
+  const kalit = (env.ELEVENLABS_API_KEY || '').trim();
+  if (!kalit) return { xato: "Ovozli xabar hali ulanmagan. Hozircha matn qilib yozing, masalan: obed 35 ming" };
+  if (v.duration > OVOZ_SONIYA) return { xato: `Ovozli xabar ${OVOZ_SONIYA} soniyadan oshmasin. Qisqaroq qilib qayta yuboring.` };
+  const { n } = await env.DB.prepare('INSERT INTO ovoz VALUES(?1, ?2, 1) ON CONFLICT(odam) DO UPDATE SET n=CASE WHEN d=?2 THEN n+1 ELSE 1 END, d=?2 RETURNING n').bind(odam, kun()).first();
+  if (n > OVOZ_KUNIGA) return { xato: `Bir kunda ${OVOZ_KUNIGA} tagacha ovozli xabar yuborsa bo'ladi. Bugun matn qilib yozing.` };
+  try {
+    const f = await tg(env, 'getFile', { file_id: v.file_id });
+    if (!f.ok) return { xato: OVOZ_YOQ };
+    const a = await fetch(`${env.TELEGRAM_API || 'https://api.telegram.org'}/file/bot${env.BOT_TOKEN}/${f.result.file_path}`, { signal: AbortSignal.timeout(10000) });
+    if (!a.ok) return { xato: OVOZ_YOQ };
+    const q = new FormData();
+    q.append('model_id', 'scribe_v3'); q.append('language_code', 'uzb'); q.append('secondary_language_codes', 'rus');
+    q.append('numbers_format', 'digits'); q.append('tag_audio_events', 'false'); q.append('no_verbatim', 'true');
+    q.append('file', new File([await a.arrayBuffer()], 'ovoz.ogg', { type: v.mime_type || 'audio/ogg' }));
+    const r = await fetch(`${env.OVOZ_API || 'https://api.elevenlabs.io'}/v1/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': kalit }, body: q, signal: AbortSignal.timeout(25000) });
+    if (!r.ok) {
+      console.log('ovoz', r.status);
+      return { xato: r.status === 401 || r.status === 403 ? 'Ovoz xizmati ishlamayapti (kalit xato yoki bepul limit tugagan). Hozircha matn qilib yozing.' : OVOZ_YOQ };
+    }
+    return { matn: String((await r.json()).text || '').trim() };
+  } catch (e) { console.log('ovoz', e.name); return { xato: OVOZ_YOQ }; }
 }
 
 // --- API ---
@@ -112,6 +139,8 @@ const YORDAM = `Menga oddiy qilib yozing, o'zim hisoblab boraman:
 • non 8000, sut 14 ming
 • oylik tushdi 6 mln
 
+Ovozli xabar yuborsangiz ham bo'ladi 🎙 (ovoz ElevenLabs xizmatida matnga aylantiriladi).
+
 Hisobot, diagramma va tuzatish uchun ilovani oching.
 
 /bugun – bugungi hisob
@@ -133,9 +162,18 @@ async function xabar(env, x, asos) {
   if (x.chat?.type !== 'private' || !x.from) return;
   const odam = x.from.id, yoz = (text, q = {}) => tg(env, 'sendMessage', { chat_id: x.chat.id, text, ...q });
   const ochish = { reply_markup: { inline_keyboard: [[{ text: 'Ilovani ochish', web_app: { url: asos } }]] } };
-  const matn = (x.text || '').trim(), b = matn.startsWith('/') ? matn.split(/[\s@]/)[0].toLowerCase() : '';
+  let matn = (x.text || '').trim();
+  const b = matn.startsWith('/') ? matn.split(/[\s@]/)[0].toLowerCase() : '';
   await royxatga(env, odam);
-  if (!matn) return yoz('Hozircha faqat matnni tushunaman. Masalan: obed 35 ming');
+  if (x.voice) {
+    await tg(env, 'sendChatAction', { chat_id: x.chat.id, action: 'typing' });
+    const o = await ovozMatni(env, odam, x.voice);
+    if (o.xato) return yoz(o.xato);
+    if (!o.matn) return yoz("Ovozda gap eshitilmadi. Balandroq aytib, qayta yuboring.");
+    matn = o.matn;
+    await yoz(`🎙 «${matn.slice(0, 1000)}»`);
+  }
+  if (!matn) return yoz('Hozircha matn va ovozli xabarni tushunaman. Masalan: obed 35 ming');
   if (b === '/start') return yoz(`Salom${x.from.first_name ? ', ' + x.from.first_name : ''}! Men Cho'ntakman, pulingiz qayerga ketayotganini yozib boraman. Ro'yxatdan o'tdingiz, boshlayvering.\n\n` + YORDAM, ochish);
   if (b === '/bugun') return yoz(await hisob(env, odam, kun(), kun(), 'Bugun'), ochish);
   if (b === '/oy') return yoz(await hisob(env, odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', 'Shu oy'), ochish);
@@ -160,7 +198,7 @@ async function tugma(env, c, asos) {
   if (x) {
     const almash = (text, reply_markup) => tg(env, 'editMessageText', { chat_id: x.chat.id, message_id: x.message_id, text, reply_markup });
     if (amal === 'hammasi') {
-      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam)]);
+      await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(odam), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(odam), env.DB.prepare('DELETE FROM ovoz WHERE odam=?').bind(odam)]);
       await almash("Hamma ma'lumotingiz o'chirildi.");
     } else if (amal === 'yoq') await almash("Hech narsa o'chirilmadi.");
     else if (amal === 'o' || amal === 'q') {

@@ -12,12 +12,23 @@ const initData = (id, o = {}) => {
 const sor = async (yol, id, d, o) => { const r = await fetch(A + '/api/' + yol, { method: d ? 'POST' : 'GET', headers: { Authorization: 'tma ' + initData(id, o) }, body: d && JSON.stringify(d) }); return [r.status, await r.json()]; };
 const hook = async (up, s = h(TOKEN, 'webhook').digest('hex')) => (await fetch(A + '/webhook', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': s }, body: JSON.stringify(up) })).status;
 const msg = (id, n, text) => ({ message: { message_id: n, date: Math.floor(Date.now() / 1000), text, chat: { id, type: 'private' }, from: { id, first_name: 'S' } } });
+const ovoz = (id, n, file_id, duration = 3) => { const m = msg(id, n); m.message.voice = { file_id, duration, mime_type: 'audio/ogg' }; return m; };
 const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, message: { message_id: 1, chat: { id } } } });
 
 (async () => {
-  const s = http.createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => { ch.push([q.url.split('/').pop(), JSON.parse(b || '{}')]); r.end(JSON.stringify({ ok: true, result: { username: 'sinov_bot' } })); }); }).listen(TG);
+  const stt = [];
+  const s = http.createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => {
+    if (q.url.startsWith('/file/')) return r.end('AUDIO:' + q.url.split('/').pop());
+    if (q.url === '/v1/speech-to-text') {
+      stt.push([q.headers['xi-api-key'], b]);
+      if (b.includes('AUDIO:buzuq')) { r.statusCode = 401; return r.end('{}'); }
+      return r.end(JSON.stringify({ text: b.includes('AUDIO:jim') ? '' : b.includes('AUDIO:summasiz') ? 'Salom.' : "Obedga 35-ming so'm, taksiga 20 000 so'm berdim." }));
+    }
+    const d = JSON.parse(b || '{}'), usul = q.url.split('/').pop();
+    ch.push([usul, d]); r.end(JSON.stringify({ ok: true, result: usul === 'getFile' ? { file_path: 'voice/' + d.file_id } : { username: 'sinov_bot' } }));
+  }); }).listen(TG);
   const papka = fs.mkdtempSync(path.join(os.tmpdir(), 'chontak-'));
-  const w = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`],
+  const w = spawn('npx', ['wrangler', 'dev', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit'],
     { detached: true, env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '', WRANGLER_SEND_METRICS: 'false' } });
   let log = ''; w.stdout.on('data', x => log += x); w.stderr.on('data', x => log += x);
   let kod = 0;
@@ -54,6 +65,18 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);
     // hammasini o'chirish faqat o'ziniki
     await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [] });
+    [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
+    // ovozli xabar
+    await hook(ovoz(3, 20, 'yaxshi')); [, d] = await sor('men', 3);
+    assert.deepEqual(d.yozuvlar.map(x => [x.s, x.k]).sort(), [[20000, 'transport'], [35000, 'ovqat']]);
+    assert.equal(stt[0][0], 'kalit'); for (const x of ['scribe_v3', 'uzb', 'AUDIO:yaxshi']) assert.ok(stt[0][1].includes(x), x);
+    const oxirgi = () => ch.at(-1)[1].text;
+    await hook(ovoz(3, 21, 'jim')); assert.match(oxirgi(), /eshitilmadi/);
+    await hook(ovoz(3, 22, 'summasiz')); assert.match(oxirgi(), /Summani topa olmadim/);
+    await hook(ovoz(3, 23, 'buzuq')); assert.match(oxirgi(), /kalit xato/);
+    const k = stt.length; await hook(ovoz(3, 24, 'yaxshi', 61)); assert.match(oxirgi(), /60 soniyadan/); assert.equal(stt.length, k);
+    for (let i = 0; i < 37; i++) await hook(ovoz(3, 30 + i, 'jim'));
+    assert.match(oxirgi(), /40 tagacha/); assert.equal(stt.length, 40);
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });
     console.log('Hamma sinovdan o\'tdi');
