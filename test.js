@@ -21,7 +21,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     if (q.url.startsWith('/file/')) return r.end('AUDIO:' + q.url.split('/').pop());
     if (q.url === '/v1/speech-to-text') {
       stt.push([q.headers['xi-api-key'], b]);
-      if (b.includes('AUDIO:buzuq')) { r.statusCode = 401; return r.end('{}'); }
+      if (b.includes('AUDIO:buzuq')) { r.statusCode = 401; return r.end(JSON.stringify({ detail: { status: b.match(/AUDIO:buzuq-(\w+)/)?.[1], message: 'x' } })); }
       return r.end(JSON.stringify({ text: b.includes('AUDIO:jim') ? '' : b.includes('AUDIO:summasiz') ? 'Salom.' : "Obedga 35-ming so'm, taksiga 20 000 so'm berdim." }));
     }
     const d = JSON.parse(b || '{}'), usul = q.url.split('/').pop();
@@ -73,9 +73,11 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     const oxirgi = () => ch.at(-1)[1].text;
     await hook(ovoz(3, 21, 'jim')); assert.match(oxirgi(), /eshitilmadi/);
     await hook(ovoz(3, 22, 'summasiz')); assert.match(oxirgi(), /Summani topa olmadim/);
-    await hook(ovoz(3, 23, 'buzuq')); assert.match(oxirgi(), /kalit xato/);
+    for (const [q, m] of [['missing_permissions', /ruxsati yo'q/], ['invalid_api_key', /noto'g'ri/], ['detected_unusual_activity', /bepul hisobni/], ['quota_exceeded', /limit tugagan/], ['', /noma'lum \[401\]/]]) {
+      await hook(ovoz(3, 23, 'buzuq-' + q)); assert.match(oxirgi(), m);
+    }
     const k = stt.length; await hook(ovoz(3, 24, 'yaxshi', 61)); assert.match(oxirgi(), /60 soniyadan/); assert.equal(stt.length, k);
-    for (let i = 0; i < 37; i++) await hook(ovoz(3, 30 + i, 'jim'));
+    for (let i = 0; i < 33; i++) await hook(ovoz(3, 30 + i, 'jim'));
     assert.match(oxirgi(), /40 tagacha/); assert.equal(stt.length, 40);
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });

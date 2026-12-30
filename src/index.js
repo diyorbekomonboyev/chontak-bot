@@ -59,6 +59,14 @@ async function tg(env, usul, q = {}) {
 
 // --- ovozli xabarni matnga aylantirish (ElevenLabs Scribe). Audio va matn bizda saqlanmaydi. ---
 const OVOZ_YOQ = 'Ovozni hozir taniy olmadim. Birozdan keyin qayta yuboring yoki matn qilib yozing.';
+const OVOZ_SABAB = [[/permission/, "kalitda Speech to Text ruxsati yo'q"], [/unusual/, "ElevenLabs bepul hisobni server orqali ishlatishga ruxsat bermadi"],
+  [/quota|credit|limit/, 'bepul limit tugagan'], [/api_key|authorization/, "kalit noto'g'ri yoki to'liq nusxalanmagan"]];
+async function ovozSababi(r) {
+  const d = (await r.json().catch(() => ({}))).detail || {};
+  const kod = [d.status, d.code, d.type].filter(x => typeof x === 'string').join(' ').toLowerCase().slice(0, 80);
+  console.log('ovoz', r.status, kod);
+  return `${(OVOZ_SABAB.find(([q]) => q.test(kod)) || [0, "sababi noma'lum"])[1]} [${r.status}${kod ? ' ' + kod : ''}]`;
+}
 async function ovozMatni(env, odam, v) {
   const kalit = (env.ELEVENLABS_API_KEY || '').trim();
   if (!kalit) return { xato: "Ovozli xabar hali ulanmagan. Hozircha matn qilib yozing, masalan: obed 35 ming" };
@@ -76,8 +84,8 @@ async function ovozMatni(env, odam, v) {
     q.append('file', new File([await a.arrayBuffer()], 'ovoz.ogg', { type: v.mime_type || 'audio/ogg' }));
     const r = await fetch(`${env.OVOZ_API || 'https://api.elevenlabs.io'}/v1/speech-to-text`, { method: 'POST', headers: { 'xi-api-key': kalit }, body: q, signal: AbortSignal.timeout(25000) });
     if (!r.ok) {
-      console.log('ovoz', r.status);
-      return { xato: r.status === 401 || r.status === 403 ? 'Ovoz xizmati ishlamayapti (kalit xato yoki bepul limit tugagan). Hozircha matn qilib yozing.' : OVOZ_YOQ };
+      const sabab = await ovozSababi(r);
+      return { xato: [401, 402, 403].includes(r.status) ? `Ovoz xizmati ishlamayapti: ${sabab}. Hozircha matn qilib yozing.` : OVOZ_YOQ };
     }
     return { matn: String((await r.json()).text || '').trim() };
   } catch (e) { console.log('ovoz', e.name); return { xato: OVOZ_YOQ }; }
