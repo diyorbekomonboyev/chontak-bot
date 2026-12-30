@@ -5,6 +5,8 @@ Odam botni ochishi bilan ro'yxatdan o'tadi. Har kim faqat o'z yozuvlarini ko'rad
 
 ## Ishga tushirish
 
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/diyorbekomonboyev/chontak-bot)
+
 1. Telegramda @BotFather ga `/newbot` yozib, bot oching va tokenni oling.
 2. Deploy tugmasini bosing, Cloudflare'ga kiring va `BOT_TOKEN` maydoniga tokenni yozing.
 3. Tayyor bo'lgach, chiqqan `...workers.dev` havolasini bir marta oching. Bot o'zi ulanadi.
