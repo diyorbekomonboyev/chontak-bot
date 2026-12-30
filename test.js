@@ -118,7 +118,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     // rus tili
     await hook(msg(7, 200, '/start')); assert.match(oxirgiXabar(), /Tilni tanlang[\s\S]*Выберите язык/);
     await hook(bos(7, 'tl:ru')); assert.match(oxirgiXabar(), /Здравствуйте/); assert.equal((await Q(7)).til, 'ru');
-    assert.match(oxirgiXabar(), /Сколько у вас сейчас денег/); await hook(bos(7, 'bs'));
+    assert.match(oxirgiXabar(), /Сколько у вас сейчас денег/); await hook(bos(7, 'bs')); assert.match(oxirgiXabar(), /Всё готово/);
     await hook(msg(7, 201, 'обед 35 тысяч')); const kr = ch.filter(x => x[0] === 'sendMessage').at(-2)[1]; assert.equal(kr.text, '🔴 Расход: −35 000 сум\nЕда\nОбед'); assert.ok(JSON.stringify(kr.reply_markup).includes('Удалить')); assert.match(oxirgiXabar(), /Можно и голосом/);
     await hook(msg(7, 202, 'дал Олиму в долг 500 тысяч до завтра')); assert.match(oxirgiXabar(), /Вам должны: Олим\n500 000 сум\nСрок: .*завтра/);
     await hook(msg(7, 203, 'Олим вернул 200 тысяч')); assert.match(oxirgiXabar(), /Вам вернули \(Олим\): 200 000 сум\nОсталось: 300 000 сум/);
@@ -134,7 +134,8 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     await hook(msg(8, 300, '/start')); await hook(bos(8, 'tl:uz')); assert.match(xb().text, /Men Cho'ntakman[\s\S]*Hozir qancha pulingiz bor/); assert.ok(xb().text.length < 250);
     await hook(msg(8, 301, '500')); assert.match(xb().text, /500 mingmi/);
     await hook(msg(8, 302, 'naqd 500 ming, kartada 2 mln')); await hook(msg(8, 302, 'naqd 500 ming, kartada 2 mln'));
-    assert.match(xb().text, /Balans: 2 500 000 so'm[\s\S]*sinab ko'ring/); d = await Q(8); assert.equal(d.yozuvlar.length, 0); assert.equal(await B(8), 2500000);
+    assert.match(xb().text, /Balans: 2 500 000 so'm[\s\S]*To'g'rimi/); assert.ok(tm().includes('"bt"') && tm().includes('"bk"')); d = await Q(8); assert.equal(d.yozuvlar.length, 0); assert.equal(await B(8), 2500000);
+    await hook(bos(8, 'bk')); assert.ok(tm().includes('"bb"')); await hook(bos(8, 'bb')); await hook(bos(8, 'bt')); assert.match(xb().text, /Hammasi tayyor[\s\S]*obed 35 ming/); assert.equal(await B(8), 2500000);
     await hook(msg(8, 303, 'obed 35 ming')); assert.equal(await B(8), 2465000); assert.match(xb().text, /Ovozda aytsangiz/);
     await hook(msg(8, 304, '50 ming')); assert.equal(await B(8), 2415000);                       // savol yo'q: oddiy chiqim
     await hook(msg(8, 305, '/balans')); assert.match(xb().text, /Balans: 2 415 000/); await hook(bos(8, 'bk')); await hook(msg(8, 306, 'taksi 15 ming')); assert.equal(await B(8), 2400000);

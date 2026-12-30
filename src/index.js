@@ -48,6 +48,7 @@ const balansKut = (env, odam) => env.DB.prepare('INSERT INTO holat(odam, kut, so
 const balansQoy = (env, odam, s, mid) => env.DB.prepare(`INSERT INTO holat(odam, b, sorov, mid) VALUES(?1, ?2 - ${YIGINDI}, 1, ?3) ON CONFLICT(odam) DO UPDATE SET b=excluded.b, kut=0, sorov=1, mid=?3`).bind(odam, s, mid).run();
 const kutma = (env, odam) => env.DB.prepare('UPDATE holat SET kut=0 WHERE odam=? AND kut<>0').bind(odam).run();
 const balansTugma = m => ({ inline_keyboard: [[{ text: m.t.togrila, callback_data: 'bk' }]] });
+const tasdiqTugma = m => ({ inline_keyboard: [[{ text: m.t.tayyor, callback_data: 'bt' }, { text: m.t.togrila, callback_data: 'bk' }]] });
 const keyinTugma = m => ({ inline_keyboard: [[{ text: m.t.keyinroq, callback_data: 'bs' }]] });
 
 // --- qarzlar ---
@@ -341,9 +342,8 @@ async function xabar(env, x, asos) {
   const bal = balansTahlil(matn.slice(0, 1000), m.kod, h.kut > Date.now());
   if (bal?.kichik) { await balansKut(env, odam); return yoz(m.balansKichik(bal.kichik)); }
   if (bal) {
-    const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=?').bind(odam).first();
     await balansQoy(env, odam, bal.s, x.message_id);
-    return yoz(`✅ ${m.balans}: ${m.pul(bal.s)}${n ? '' : '\n\n' + m.sinab}`, { reply_markup: balansTugma(m) });
+    return yoz(`✅ ${m.balans}: ${m.pul(bal.s)}\n\n${m.togrimi}`, { reply_markup: tasdiqTugma(m) });
   }
   const qj = await qarzGap(m, env, odam, matn.slice(0, 1000), 'tg' + x.message_id, x.date * 1000, asos);
   if (qj) { await kutma(env, odam); for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); return; }
@@ -384,11 +384,15 @@ async function tugma(env, c, asos) {
       }
     } else if (amal === 'bk') {
       await balansKut(env, odam);
-      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.balansSor });
-    } else if (amal === 'bs') {
+      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.balansSor, reply_markup: { inline_keyboard: [[{ text: m.t.bekor, callback_data: 'bb' }]] } });
+    } else if (amal === 'bb') {
       await kutma(env, odam);
-      const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=?').bind(odam).first();
-      await almash(m.keyin + (n ? '' : '\n\n' + m.sinab));
+      await almash(`👛 ${m.balans}: ${m.pul(await balansOl(env, odam))}`, balansTugma(m));
+    } else if (amal === 'bt' || amal === 'bs') {
+      // bt - balans to'g'ri, bs - keyinroq: ikkalasida ham keyingi qadam bitta, yozuv kiritish
+      await kutma(env, odam);
+      await almash(amal === 'bs' ? m.keyin : `✅ ${m.balans}: ${m.pul(await balansOl(env, odam))}`);
+      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.tayyor, reply_markup: ilovaTugma(m, asos) });
     } else if (amal === 'es') {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO holat(odam, esl) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET esl=?2').bind(odam, e).run();
