@@ -20,7 +20,9 @@ Token hech qachon repozitoriyga yozilmaydi.
 - `src/qarz.js`: qarz haqidagi gapni tushunadi (kim, qancha, qachongacha); eslatma har kuni ertalab cron orqali ketadi
 - `src/egasi.js`: egasi uchun statistika (faqat sonlar), do'st taklifi, savol-javob
 - `src/maqsad.js`: maqsad uchun yig'ish va kurs xabari
-- `src/oila.js`: oilaviy umumiy hisob
+- `src/oila.js`: oilaviy umumiy hisob, har kimning ulushi
+- `src/kurs.js`: Markaziy bank kursi, ertalabki kurs xabari
+- `src/hisob.js`: balans hisobi
 - `public/maqsad.js`: Maqsad bo'limi va oy yakuni rasmi
 - `public/shartlar.html`: foydalanish shartlari va maxfiylik (uz, ru)
 - `public/`: ilova; `tahlil.js` gapni tushunadi

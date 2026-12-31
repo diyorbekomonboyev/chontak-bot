@@ -6,9 +6,10 @@ import { excel } from './excel.js';
 import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
 import { statistika, dostHavola, dostKeldi, aloqa, aloqaSor } from './egasi.js';
-import { kursOl, kursMatn, somda } from './kurs.js';
+import { kursOl, kursMatn, somda, tongMatn, boshqaKurs } from './kurs.js';
+import { YIGINDI, balansOl, pulYoz } from './hisob.js';
 import { kursXabarTahlil, maqsadGap, maqsadlar, maqsadQator, maqsadRoyxat, maqsadTugma, summaTugma, muddatTugma, maqsadQosh, gNom } from './maqsad.js';
-import { azolar, hammaga, azoXarita, oilaMatn, oilaChaqir, oilaTaklif, oilaQoshil, oilaChiq } from './oila.js';
+import { azolar, hammaga, azoXarita, oilaMatn, oilaChaqir, oilaTaklif, oilaQoshil, oilaChiq, balansQosh, ulushga } from './oila.js';
 const { tahlil, ayirbosh, kursSorov, KATEGORIYALAR: KAT, orgatilgan, asosiy } = Tahlil;
 
 const ENG_KOP_YOZUV = 20000, OVOZ_SONIYA = 60, OVOZ_KUNIGA = 40, UMR = 48 * 3600;
@@ -19,7 +20,7 @@ class Xato extends Error { constructor(status, m) { super(m); this.status = stat
 
 // --- baza ---
 // Jadvallar o'zgarsa SXEMA oshiriladi. D1 bepul tarifida bir ishga tushishda 50 ta so'rov, shuning uchun har safar yaratmaymiz.
-const SXEMA = '4';
+const SXEMA = '5';
 let tayyor;
 const baza = env => tayyor ??= (async () => {
   const bor = await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='sxema'").first().catch(() => null);
@@ -27,7 +28,9 @@ const baza = env => tayyor ??= (async () => {
 })().catch(e => { tayyor = null; throw e; });
 // p - valyuta: '' so'm (s butun so'm), 'usd' dollar (s sentda). Yozuv valyutasi keyin o'zgarmaydi. holat.bu - boshlang'ich dollar.
 const USTUN = ["yozuv ADD COLUMN p TEXT NOT NULL DEFAULT ''", "qarz ADD COLUMN p TEXT NOT NULL DEFAULT ''", "takror ADD COLUMN p TEXT NOT NULL DEFAULT ''", 'holat ADD COLUMN bu INTEGER NOT NULL DEFAULT 0',
-  'yozuv ADD COLUMN a INTEGER NOT NULL DEFAULT 0', "hafta ADD COLUMN oy TEXT NOT NULL DEFAULT ''"];   // a - yozuvni kim yozgan (oilaviy hisobda), 0 - hisob egasi
+  'yozuv ADD COLUMN a INTEGER NOT NULL DEFAULT 0', "hafta ADD COLUMN oy TEXT NOT NULL DEFAULT ''",
+  'hafta ADD COLUMN kn INTEGER NOT NULL DEFAULT 1', "hafta ADD COLUMN kd TEXT NOT NULL DEFAULT ''",   // kn - ertalabki kurs yoqilganmi, kd - qaysi sananing kursi aytilgan
+  'oila ADD COLUMN s INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN u INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN q INTEGER NOT NULL DEFAULT 0'];   // src/oila.js, ulushlar   // a - yozuvni kim yozgan (oilaviy hisobda), 0 - hisob egasi
 // Bot xabaridan olingan id'lar endi "tg<xabar>m<odam>": oilaviy hisobda ikki odamning xabar raqami bir xil bo'lsa ham yozuvlar aralashmaydi.
 // Eski "tg<xabar>" id'larga bir marta egasining raqami qo'shiladi; eski tugmalardagi id'ni idTogri to'ldiradi.
 const ESKI_ID = u => { const q = `substr(${u}, instr(${u}, 'tg'))`; return [`CASE instr(${q}, '-') WHEN 0 THEN ${u} || 'm' || odam ELSE substr(${u}, 1, instr(${u}, 'tg') - 1) || substr(${q}, 1, instr(${q}, '-') - 1) || 'm' || odam || substr(${q}, instr(${q}, '-')) END`,
@@ -90,21 +93,18 @@ const qoshish = (env, odam, id, y, almash) => env.DB.prepare(`INSERT INTO yozuv(
 const belgila = (env, odam, id, o) => env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND id=?').bind(o ? 1 : 0, odam, id);
 
 // --- balans ---
-const YIGINDI = p => `COALESCE((SELECT SUM(CASE t WHEN 'kirim' THEN s ELSE -s END) FROM yozuv WHERE odam=?1 AND o=0 AND p='${p}'), 0)`;
 const holatOl = async (env, odam) => (await env.DB.prepare('SELECT * FROM holat WHERE odam=?').bind(odam).first()) || { b: 0, bu: 0, kut: 0, sorov: 0, mid: 0, esl: 1 };
 /** {s: so'm, u: sent} */
-const balansOl = (env, odam) => env.DB.prepare(`SELECT COALESCE((SELECT b FROM holat WHERE odam=?1), 0) + ${YIGINDI('')} s, COALESCE((SELECT bu FROM holat WHERE odam=?1), 0) + ${YIGINDI('usd')} u`).bind(odam).first();
-const balMatn = (m, b) => m.pul(b.s) + (b.u ? ` ${m.va} ${m.pul(b.u, 'usd')}` : '');
-const balSatr = async (m, env, odam) => `${m.balans}: ${balMatn(m, await balansOl(env, odam))}`;
+const balSatr = async (m, env, odam) => `${m.balans}: ${pulYoz(m, await balansOl(env, odam))}`;
 /** Dollari borlarga: hammasi so'mda taxminan qancha */
 async function balToliq(m, env, odam) {
   const b = await balansOl(env, odam), k = b.u && await kursOl(env);
-  return `👛 ${m.balans}: ${balMatn(m, b)}` + (k ? `\n≈ ${m.kurs.jami}: ${m.pul(b.s + somda(b.u, k))}\n(${m.kurs.bir} = ${m.pul(Math.round(k.k))})` : '') + await yigilgan(m, env, odam);
+  return `👛 ${m.balans}: ${pulYoz(m, b)}` + (k ? `\n≈ ${m.kurs.jami}: ${m.pul(b.s + somda(b.u, k))}\n(${m.kurs.bir} = ${m.pul(Math.round(k.k))})` : '') + await yigilgan(m, env, odam);
 }
 async function yigilgan(m, env, odam) { const g = (await maqsadlar(env, odam)).filter(g => g.y); return g.length ? `\n🎯 ${m.maqsad.shundan}: ${jamla(m, g, 'y')}` : ''; }
 const balansKut = (env, odam) => env.DB.prepare('INSERT INTO holat(odam, kut, sorov) VALUES(?1, ?2, 1) ON CONFLICT(odam) DO UPDATE SET kut=?2, sorov=1').bind(odam, Date.now() + 86400e3).run();
 /** Faqat aytilgan valyutani o'zgartiradi. Pul hisobniki, savol holati esa yozgan odamniki */
-const balansQoy = (env, odam, b, mid) => env.DB.batch([env.DB.prepare(`INSERT INTO holat(odam, b, bu) VALUES(?1, COALESCE(?2 - ${YIGINDI('')}, 0), COALESCE(?3 - ${YIGINDI('usd')}, 0))
+const balansQoy = async (env, odam, b, mid) => env.DB.batch([...await ulushga(env, odam, b), env.DB.prepare(`INSERT INTO holat(odam, b, bu) VALUES(?1, COALESCE(?2 - ${YIGINDI('')}, 0), COALESCE(?3 - ${YIGINDI('usd')}, 0))
   ON CONFLICT(odam) DO UPDATE SET b=CASE WHEN ?2 IS NULL THEN b ELSE excluded.b END, bu=CASE WHEN ?3 IS NULL THEN bu ELSE excluded.bu END`).bind(odam, b.s ?? null, b.u ?? null),
   env.DB.prepare('INSERT INTO holat(odam, sorov, mid) VALUES(?1, 1, ?2) ON CONFLICT(odam) DO UPDATE SET kut=0, sorov=1, mid=?2').bind(env.KIM, mid)]);
 const kutma = (env, odam) => env.DB.prepare('UPDATE holat SET kut=0 WHERE odam=? AND kut<>0').bind(odam).run();
@@ -272,6 +272,11 @@ async function oyYakuni(env, asos) {
 // --- kurs xabari: Markaziy bank kursi aytilgan songa yetganda bir marta ---
 const kxOl = async env => (await env.DB.prepare('SELECT s, y FROM kxabar WHERE odam=? ORDER BY s').bind(env.KIM).all()).results;
 const kxTugma = (m, r) => ({ inline_keyboard: [[{ text: m.kursx.qoy, callback_data: 'kx' }], ...r.map(x => [{ text: `✕ ${m.kursx.qator(m.pul(x.s), x.y)}`, callback_data: 'ko:' + x.s }])] });
+async function kursTugma(m, env, kim) {
+  const t = kxTugma(m, await kxOl(env)), e = (await env.DB.prepare('SELECT kn FROM hafta WHERE odam=?').bind(kim).first())?.kn ?? 1;
+  t.inline_keyboard.push([{ text: e ? m.tong.och : m.tong.yoq, callback_data: `tn:${e ? 0 : 1}` }]);
+  return t;
+}
 async function kxQoy(m, env, n) {
   const k = await kursOl(env);
   if (!k) return { text: m.kurs.yoq };
@@ -281,6 +286,20 @@ async function kxQoy(m, env, n) {
   if (bor.length >= 10 && !bor.some(x => x.s === n.s)) return { text: m.kursx.kop };
   await env.DB.prepare('INSERT INTO kxabar VALUES(?1, ?2, ?3) ON CONFLICT(odam, s) DO UPDATE SET y=?3').bind(env.KIM, n.s, y).run();
   return { text: m.kursx.qoyildi(m.pul(n.s), y, m.pul(Math.round(k.k))), tugma: { inline_keyboard: [[{ text: m.t.bekor, callback_data: 'ko:' + n.s }]] } };
+}
+/** Ertalab 9 da bugungi kurs. Kurs yangilanmagan kuni (dam olish) yozmaydi */
+async function tongKurs(env) {
+  await baza(env);
+  const k = await kursOl(env);
+  if (!k?.mb) return;                                        // Markaziy bank javob bermasa, besh daqiqadan keyin yana urinadi
+  const oy = Date.now() - 30 * 86400e3;
+  const { results: r } = await env.DB.prepare(`SELECT o.id, (SELECT t FROM til WHERE odam=o.id) til, COALESCE((SELECT bu FROM holat WHERE odam=o.hs), 0) + COALESCE((SELECT SUM(CASE t WHEN 'kirim' THEN s ELSE -s END) FROM yozuv WHERE odam=o.hs AND o=0 AND p='usd'), 0) u
+    FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN hafta h ON h.odam=o.id
+    WHERE COALESCE(h.kn, 1)=1 AND COALESCE(h.kd, '')<>?1 AND (o.qoshildi>=?2 OR EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?3)) LIMIT 35`).bind(k.d, qoshKun(kun(), -30), oy).all();
+  if (!r.length) return;
+  const b = await boshqaKurs(env, k.d);
+  await env.DB.prepare('INSERT INTO hafta(odam, kd) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET kd=?1').bind(k.d, JSON.stringify(r.map(x => x.id))).run();
+  await Promise.all(r.map(x => { const m = M[x.til] || M.uz; return tg(env, 'sendMessage', { chat_id: x.id, text: tongMatn(m, k, b, x.u), reply_markup: { inline_keyboard: [[{ text: m.kursx.qoy, callback_data: 'kx' }], [{ text: m.tong.och, callback_data: 'tn:0' }]] } }).catch(e => console.log('tong', e.name)); }));
 }
 async function kursAyt(env) {
   if (!(await env.DB.prepare('SELECT 1 FROM kxabar LIMIT 1').first())) return;
@@ -603,7 +622,7 @@ async function xabar(xom, x, asos) {
   if (b === '/start' || b === '/til') return yoz("Tilni tanlang 👇\nВыберите язык 👇", { reply_markup: TIL_TUGMA });
   if (b === '/bugun') return yoz(await hisob(m, env, odam, kun(), kun(), m.bugun), ochish);
   const ks = b === '/kurs' ? kursSorov(matn.slice(5), m.kod) || {} : !b && kursSorov(matn.slice(0, 1000), m.kod);
-  if (ks) { const k = await kursOl(env); return yoz(k ? kursMatn(m, k, ks) : m.kurs.yoq, k && { reply_markup: kxTugma(m, await kxOl(env)) }); }
+  if (ks) { const k = await kursOl(env); return yoz(k ? kursMatn(m, k, ks) : m.kurs.yoq, k && { reply_markup: await kursTugma(m, env, kim) }); }
   if (b === '/oy') return yoz(await hisob(m, env, odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', m.oy), ochish);
   if (b === '/balans' && !/\d/.test(matn)) return yoz(await balToliq(m, env, odam), { reply_markup: balansTugma(m) });
   if (b === '/eslatma') { const { esl } = await holatOl(env, kim); return yoz(esl ? m.eslBor : m.eslYoq, { reply_markup: eslTugma(m, esl) }); }
@@ -659,7 +678,7 @@ async function xabar(xom, x, asos) {
   if (!r[0].meta.changes) return;
   if (yangi.some(([, y]) => y.t === 'chiqim')) await limitTekshir(m, env, odam);
   // boshlang'ich pul hech so'ralmagan bo'lsa bir marta so'raymiz, aks holda vaqti kelgan maslahat
-  if (!h.sorov) { const s = await balansOl(env, odam); await balansKut(env, kim); return yoz(`${m.balansBir(balMatn(m, s))}\n\n${m.balansSor}`, { reply_markup: keyinTugma(m) }); }
+  if (!h.sorov) { const s = await balansOl(env, odam); await balansKut(env, kim); return yoz(`${m.balansBir(pulYoz(m, s))}\n\n${m.balansSor}`, { reply_markup: keyinTugma(m) }); }
   const k = Object.keys(m.maslahat).findLast(k => soni < k && k <= soni + yangi.length);
   if (k) await yoz(m.maslahat[k]);
 }
@@ -670,9 +689,11 @@ async function tugma(xom, c, asos) {
   if (x) {
     const almash = (text, reply_markup) => tg(env, 'editMessageText', { chat_id: x.chat.id, message_id: x.message_id, text, reply_markup });
     if (amal === 'hammasi') {
+      const ismi = String(c.from.first_name || '—').slice(0, 30);
       // odamning o'z ma'lumoti o'chadi; u kirgan oilaviy hisobdagi yozuvlar hisob egasida qoladi
       const azo = kim === odam ? (await azolar(env, kim)).filter(a => a.odam !== kim) : [];
-      if (kim !== odam) await oilaChiq(env, odam, kim);
+      if (kim !== odam) { const u = await oilaChiq(env, odam, kim); if (u) await hammaga(env, tg, odam, m => ({ text: m.oila.chiqdi(ismi) + (u.q ? '\n' + m.oila.olibKetdi(pulYoz(m, u)) : '') })); }
+      for (const a of azo) await oilaChiq(env, kim, a.odam);   // birlashtirgan puli o'ziga qaytadi
       await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(kim), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(kim), env.DB.prepare('DELETE FROM taklif WHERE kim=?').bind(kim), ...['oila', 'oilakod'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE hisob=?`).bind(kim)),
         ...['dost', 'taklif', 'aloqa', 'ovoz', 'qarz', 'qtolov', 'til', 'holat', 'chegara', 'takror', 'hafta', 'maqsad', 'mqosh', 'kxabar'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(kim))]);
       await almash(m.hammasiOchdi);
@@ -701,6 +722,10 @@ async function tugma(xom, c, asos) {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO hafta(odam, y) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET y=?2').bind(kim, e).run();
       await tg(env, 'sendMessage', { chat_id: x.chat.id, text: e ? m.hafta.bor : m.hafta.yoq, reply_markup: haftaTugma(m, e) });
+    } else if (amal === 'tn') {
+      const e = id === '1' ? 1 : 0;
+      await env.DB.prepare('INSERT INTO hafta(odam, kn) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET kn=?2').bind(kim, e).run();
+      await tg(env, 'sendMessage', { chat_id: x.chat.id, text: e ? m.tong.yondi : m.tong.ochdi, reply_markup: { inline_keyboard: [[{ text: e ? m.tong.och : m.tong.yoq, callback_data: `tn:${e ? 0 : 1}` }]] } });
     } else if (amal === 'lk') await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.limit.qaysi, reply_markup: limitKat(m) });
     else if (amal === 'ls' && limitMi(id)) {
       const s = +son;
@@ -767,9 +792,12 @@ async function tugma(xom, c, asos) {
     else if (amal === 'ko') { await env.DB.prepare('DELETE FROM kxabar WHERE odam=? AND s=?').bind(kim, +id || 0).run(); await almash(m.kursx.ochdi); }
     else if (amal === 'oc') { const j = await oilaChaqir(m, env, c.from, odam); await tg(env, 'sendMessage', { chat_id: x.chat.id, text: j.text, reply_markup: j.tugma, link_preview_options: { is_disabled: true } }); }
     else if (amal === 'oj') {
-      const j = await oilaQoshil(m, env, tg, c.from, id);
+      const j = await oilaQoshil(m, env, tg, c.from, id, son === '1');
       if (j.ok) await tilQoy(env, kim, m.kod);
       await almash(j.text, j.ok ? ilovaTugma(m, asos) : undefined);
+    } else if (amal === 'op') {
+      if (son !== '1' && id !== '1') { const b = await balansOl(env, kim); await almash(m.oila.pulSavol(pulYoz(m, b)), { inline_keyboard: [[{ text: m.oila.pulQosh, callback_data: 'op:1' }], [{ text: m.t.yoq, callback_data: 'ol' }]] }); }
+      else { await balansQosh(env, tg, kim, odam); const j = await oilaMatn(m, env, kim, odam); await almash(j.text, j.tugma); }
     } else if (amal === 'on') await almash(m.oila.radOk);
     else if (amal === 'ox' || amal === 'or') {
       // birinchi bosishda so'raydi, ikkinchisida bajaradi
@@ -777,9 +805,9 @@ async function tugma(xom, c, asos) {
       if (!bor) javob = m.oila.topilmadi;
       else if (son !== '1') await almash(amal === 'ox' ? m.oila.chiqSavol : m.oila.chiqarSavol(bor.ism), { inline_keyboard: [[{ text: amal === 'ox' ? m.oila.chiq : m.oila.chiqar(bor.ism), callback_data: `${amal}:${id}:1` }, { text: m.t.yoq, callback_data: 'ol' }]] });
       else {
-        await oilaChiq(env, odam, azo);
-        if (amal === 'or') { await almash(m.oila.chiqdi(bor.ism)); await tg(env, 'sendMessage', { chat_id: azo, text: (M[bor.til] || M.uz).oila.chiqarildingiz }); }
-        else { await almash(m.oila.ozChiqdi); await hammaga(env, tg, odam, m => ({ text: m.oila.chiqdi(bor.ism) })); }
+        const u = await oilaChiq(env, odam, azo), ek = m => u?.q ? '\n' + m.oila.olibKetdi(pulYoz(m, u)) : '', qayt = m => u?.q ? '\n' + m.oila.qaytdi(pulYoz(m, u)) : '';
+        if (amal === 'or') { const mm = M[bor.til] || M.uz; await almash(m.oila.chiqdi(bor.ism) + ek(m)); await tg(env, 'sendMessage', { chat_id: azo, text: mm.oila.chiqarildingiz + qayt(mm) }); }
+        else { await almash(m.oila.ozChiqdi + qayt(m)); await hammaga(env, tg, odam, m => ({ text: m.oila.chiqdi(bor.ism) + ek(m) })); }
       }
     } else if (amal === 'ol') { const j = await oilaMatn(m, env, kim, odam); await almash(j.text, j.tugma); }
     else if (['gk', 'gb', 'gq', 'gz', 'gm', 'go', 'gr', 'gu'].includes(amal)) {
@@ -855,7 +883,7 @@ async function sozla(env, asos) {
 }
 
 // wrangler.jsonc dagi bilan bir xil bo'lsin (UTC). Bittadan: bir ishga tushishda so'rovlar soni cheklangan
-const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki };
+const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki, '2-57/5 4 * * *': tongKurs };
 /** Toshkent 11-12: dushanba haftalik xulosa. 12-13: kurs xabari, oyning 1-3-kunlari o'tgan oy yakuni */
 async function tushlik(env, vaqt) {
   const t = new Date(vaqt);
