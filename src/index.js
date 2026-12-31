@@ -92,9 +92,10 @@ async function kimOl(env, kim, kod) {
 }
 const tilQoy = (env, odam, t) => env.DB.prepare('INSERT INTO til VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET t=?2').bind(odam, t).run();
 const qoshish = (env, odam, id, y, almash) => env.DB.prepare(`INSERT INTO yozuv(odam,id,t,s,k,i,d,v,o,p,a) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(odam,id) DO ${
-  almash ? 'UPDATE SET t=excluded.t,s=excluded.s,k=excluded.k,i=excluded.i,d=excluded.d,v=excluded.v,o=excluded.o' : 'NOTHING'}`)
+  almash ? 'UPDATE SET t=excluded.t,s=excluded.s,k=excluded.k,i=excluded.i,d=excluded.d,v=excluded.v,o=excluded.o WHERE yozuv.o<2' : 'NOTHING'}`)
   .bind(odam, id, y.t, y.s, y.k, y.i, y.d, y.v, y.o ? 1 : 0, y.p || '', env.KIM || 0);
-const belgila = (env, odam, id, o) => env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND id=?').bind(o ? 1 : 0, odam, id);
+// yozuv.o: 0 - hisobda, 1 - bittalab o'chirilgan, >1 - "tozalash" bilan olib qo'yilgan vaqti (eski tugmalar unga tegmaydi)
+const belgila = (env, odam, id, o) => env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND id=? AND o<2').bind(o ? 1 : 0, odam, id);
 
 // --- balans ---
 const holatOl = async (env, odam) => (await env.DB.prepare('SELECT * FROM holat WHERE odam=?').bind(odam).first()) || { b: 0, bu: 0, kut: 0, sorov: 0, mid: 0, esl: 1 };
@@ -116,11 +117,27 @@ const balansTugma = m => ({ inline_keyboard: [[{ text: m.t.togrila, callback_dat
 const tasdiqTugma = m => ({ inline_keyboard: [[{ text: m.t.tayyor, callback_data: 'bt' }, { text: m.t.togrila, callback_data: 'bk' }]] });
 const keyinTugma = m => ({ inline_keyboard: [[{ text: m.t.keyinroq, callback_data: 'bs' }]] });
 
+// --- boshidan boshlash ---
+const boshidanTugma = m => ({ inline_keyboard: [[{ text: m.bosh.pul, callback_data: 'bk' }], [{ text: m.bosh.toza, callback_data: 'tz' }], [{ text: m.bosh.hammasi, callback_data: 'hs' }], [{ text: m.t.bekor, callback_data: 'yoq' }]] });
+const BOSHIDAN = /^(?:(?:hammasini\s+)?(?:boshidan|boshqatdan|noldan)\s+(?:boshla|yoz)\p{L}*|(?:hammasini|hamma\s+(?:yozuv|narsa|ma'?lumot)\p{L}*|yozuvlar(?:im)?ni)\s+(?:o'?chir|tozala)\p{L}*|начать\s+(?:вс[её]\s+)?(?:сначала|заново|с\s+нуля)|(?:удалить|очистить|стереть)\s+(?:вс[её]|(?:все\s+)?записи))[\s.!?]*$/iu;
+const yozuvSoni = async (env, odam) => (await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=? AND o=0').bind(odam).first()).n;
+const OLINGAN = p => `COALESCE((SELECT SUM(CASE t WHEN 'kirim' THEN s ELSE -s END) FROM yozuv WHERE odam=?1 AND o=?2 AND p='${p}'), 0)`;
+/** Hamma yozuvni hisobdan oladi, balansdagi pul o'zgarmaydi. Tozalangan soni (0 - yozuv yo'q ekan) */
+async function tozala(env, odam, vaqt) {
+  const r = await env.DB.batch([env.DB.prepare(`INSERT INTO holat(odam, b, bu) VALUES(?1, ${YIGINDI('')}, ${YIGINDI('usd')}) ON CONFLICT(odam) DO UPDATE SET b=b+excluded.b, bu=bu+excluded.bu`).bind(odam),
+    env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND o=0').bind(vaqt, odam), env.DB.prepare("UPDATE chegara SET x80='', x100='' WHERE odam=?").bind(odam)]);
+  return r[1].meta.changes;
+}
+async function tozaQaytar(env, odam, vaqt) {
+  const r = await env.DB.batch([env.DB.prepare(`UPDATE holat SET b=b-${OLINGAN('')}, bu=bu-${OLINGAN('usd')} WHERE odam=?1`).bind(odam, vaqt), env.DB.prepare('UPDATE yozuv SET o=0 WHERE odam=? AND o=?').bind(odam, vaqt)]);
+  return r[1].meta.changes;
+}
+
 // --- qarzlar ---
 const ENG_KOP_QARZ = 1000;
-const QOLDI = `q.s - COALESCE((SELECT SUM(y.s) FROM qtolov t JOIN yozuv y ON y.odam=t.odam AND y.id=t.id WHERE t.odam=q.odam AND t.qarz=q.id AND y.o=0), 0)`;
+const QOLDI = `q.s - COALESCE((SELECT SUM(y.s) FROM qtolov t JOIN yozuv y ON y.odam=t.odam AND y.id=t.id WHERE t.odam=q.odam AND t.qarz=q.id AND y.o<>1), 0)`;   // tozalangan to'lov ham to'langan
 const ochiqlar = async (env, odam) => (await env.DB.prepare(`SELECT * FROM (SELECT q.id, q.b, q.ism, q.s, q.p, q.m, q.d, q.v, ${QOLDI} r FROM qarz q WHERE q.odam=? AND q.o=0) WHERE r>0 ORDER BY m IS NULL, m, d, v`).bind(odam).all()).results;
-const qarzOl = (env, odam, id) => env.DB.prepare(`SELECT q.*, ${QOLDI} r, EXISTS(SELECT 1 FROM yozuv y WHERE y.odam=q.odam AND y.id=q.id AND y.o=0) naqd FROM qarz q WHERE q.odam=? AND q.id=?`).bind(odam, id).first();
+const qarzOl = (env, odam, id) => env.DB.prepare(`SELECT q.*, ${QOLDI} r, EXISTS(SELECT 1 FROM yozuv y WHERE y.odam=q.odam AND y.id=q.id AND y.o<>1) naqd FROM qarz q WHERE q.odam=? AND q.id=?`).bind(odam, id).first();
 const sanaYoz = d => d.split('-').reverse().join('.');
 const qarzMatn = (m, q) => `🤝 ${m.kimga(q)}\n` + (q.r <= 0 ? `${m.pul(q.s, q.p)}\n${m.yopilgan}` :
   `${q.r < q.s ? `${m.qoldi}: ${m.pul(q.r, q.p)} (${m.jami} ${m.pul(q.s, q.p)})` : m.pul(q.s, q.p)}\n${m.muddat(q.m)}`) + (q.naqd ? '' : '\n' + m.naqdsiz);
@@ -631,7 +648,7 @@ async function xabar(xom, x, asos) {
   if (b === '/oy') return yoz(await hisob(m, env, odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', m.oy), ochish);
   if (b === '/balans' && !/\d/.test(matn)) return yoz(await balToliq(m, env, odam), { reply_markup: balansTugma(m) });
   if (b === '/eslatma') { const { esl } = await holatOl(env, kim); return yoz(esl ? m.eslBor : m.eslYoq, { reply_markup: eslTugma(m, esl) }); }
-  if (b === '/ochirish') return yoz(m.ochirSavol + ((await azolar(env, odam)).length ? '\n\n' + (kim === odam ? m.oila.ochirEga : m.oila.ochirAzo) : ''), { reply_markup: { inline_keyboard: [[{ text: m.t.ha, callback_data: 'hammasi' }, { text: m.t.yoq, callback_data: 'yoq' }]] } });
+  if (b === '/ochirish' || b === '/boshidan' || !b && BOSHIDAN.test(matn.replace(/[ʻʼ‘’`´]/g, "'"))) return yoz(m.bosh.savol, { reply_markup: boshidanTugma(m) });
   if (b === '/qarz') { const j = royxatMatn(m, await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
   if (b === '/hafta') { const t = await haftaMatn(m, env, odam, dushanba(kun()), m.hafta.shu); return yoz(t || `📅 ${m.hafta.shu}\n\n${m.yozuvYoq}`, ochish); }
   if (b === '/oila') { const j = await oilaMatn(m, env, kim, odam); return yoz(j.text, { reply_markup: j.tugma }); }
@@ -707,6 +724,22 @@ async function tugma(xom, c, asos) {
       await almash(m.hammasiOchdi);
       await Promise.all(azo.map(a => tg(env, 'sendMessage', { chat_id: a.odam, text: (M[a.til] || M.uz).oila.yopildi })));
     } else if (amal === 'yoq') await almash(m.ochmadi);
+    else if (amal === 'hs') await almash(m.ochirSavol + ((await azolar(env, odam)).length ? '\n\n' + (kim === odam ? m.oila.ochirEga : m.oila.ochirAzo) : ''), { inline_keyboard: [[{ text: m.t.ha, callback_data: 'hammasi' }, { text: m.t.yoq, callback_data: 'yoq' }]] });
+    else if (['tz', 'tt', 'bq'].includes(amal) && (await azolar(env, odam)).length) await almash(m.bosh.oila);   // birovning yozuvi ham bor
+    else if (amal === 'tz') {
+      const n = await yozuvSoni(env, odam);
+      await almash(n ? m.bosh.rost(n) : m.bosh.bosh, n ? { inline_keyboard: [[{ text: m.bosh.ha, callback_data: 'tt' }, { text: m.t.yoq, callback_data: 'yoq' }]] } : undefined);
+    } else if (amal === 'tt') {
+      const v = Date.now(), n = await tozala(env, odam, v);
+      if (n) {
+        await almash(m.bosh.boldi(n, await balSatr(m, env, odam)), { inline_keyboard: [[{ text: m.bosh.qaytar, callback_data: 'bq:' + v }]] });
+        await balansKut(env, kim);
+        await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.balansSor, reply_markup: keyinTugma(m) });
+      } else javob = m.bosh.bosh;
+    } else if (amal === 'bq') {
+      const v = /^\d{13}$/.test(xid) ? +xid : 0, eski = v < Date.now() - 86400e3, n = eski ? 0 : await tozaQaytar(env, odam, v);
+      if (n) { await kutma(env, kim); await almash(m.bosh.qaytdi(n, await balSatr(m, env, odam))); } else if (eski) await almash(m.bosh.kech); else javob = m.bosh.bosh;
+    }
     else if (amal === 'tl' && Object.hasOwn(M, id)) {
       await royxatga(env, kim); await tilQoy(env, kim, id); m = M[id];
       await almash(m.til);
@@ -840,7 +873,7 @@ async function tugma(xom, c, asos) {
       // ayirboshlashning ikkala tomoni birga o'chadi va birga qaytadi
       const ids = [id + '-0', id + '-1'];
       await env.DB.batch(ids.map(i => belgila(env, odam, i, amal === 'vo')));
-      const { results: v } = await env.DB.prepare("SELECT * FROM yozuv WHERE odam=? AND id IN (?, ?) AND k='valyuta' ORDER BY id").bind(odam, ...ids).all();
+      const { results: v } = await env.DB.prepare("SELECT * FROM yozuv WHERE odam=? AND id IN (?, ?) AND k='valyuta' AND o<2 ORDER BY id").bind(odam, ...ids).all();
       if (v.length < 2) javob = m.topilmadi;
       else {
         const matn = ayirMatn(m, v[0].s, v[1].s, v[0].t === 'chiqim' ? 'sotildi' : 'olindi', v[0].d);
@@ -849,7 +882,7 @@ async function tugma(xom, c, asos) {
     } else if (amal === 'o' || amal === 'q') {
       await belgila(env, odam, id, amal === 'o').run();
       const y = await env.DB.prepare('SELECT * FROM yozuv WHERE odam=? AND id=?').bind(odam, id).first();
-      if (!y) javob = m.topilmadi;
+      if (!y || y.o > 1) javob = m.topilmadi;
       else if (y.o) await almash(`${m.ochildi}: ${y.i || m.nomi(y.k)}, ${m.pul(y.s, y.p)}`, { inline_keyboard: [[{ text: m.t.qaytar, callback_data: 'q:' + id }]] });
       else await almash(kartaMatn(m, y), kartaTugma(m, id, asos, y));
     }
@@ -858,7 +891,7 @@ async function tugma(xom, c, asos) {
 }
 
 // Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
-const BUYRUQ_V = '8';
+const BUYRUQ_V = '9';
 let buyruqOk;
 async function buyruqlar(env) {
   const b = m => ({ commands: Object.entries(m.buyruq).map(([command, description]) => ({ command, description })) });

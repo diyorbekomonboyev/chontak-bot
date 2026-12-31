@@ -53,7 +53,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /dost – do'st taklif qilish
 /aloqa – savol yoki muammo yozish
 /shartlar – shartlar va maxfiylik
-/ochirish – hamma ma'lumotimni o'chirish`,
+/ochirish – boshidan boshlash yoki hammasini o'chirish`,
   salom: ism => `👋 Salom${ism ? ', ' + ism : ''}! Men Cho'ntakman, pulingiz qayerga ketayotganini yozib boraman.`,
   tilOk: "O'zbekcha yozaveraman. Masalan: obed 35 ming",
   balans: 'Balans', togrimi: "To'g'rimi?", tayyor: "🎉 Hammasi tayyor! Endi har bir chiqim yoki kirimni shu yerga yozib yuboring:\n\n✍️ obed 35 ming\n✍️ oylik tushdi 6 mln\n🎙 yoki ovozda ayting\n\nBirinchisini hozir yozib ko'ring 👇", keyin: 'Mayli, keyin /balans orqali yozsangiz bo\'ladi.',
@@ -118,6 +118,11 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     varaq: ['Yozuvlar', 'Qarzlar'], ustun: ['Sana', 'Kategoriya', 'Izoh', "Kirim, so'm", "Chiqim, so'm"], dollar: ['Kirim, $', 'Chiqim, $'], qarz: ['Kim', 'Kim qarz', 'Summa', 'Qoldi', 'Muddat'], kim: { b: 'Sizga qarz', o: 'Siz qarzsiz' } },
   t: { haftaOchir: "Haftalik xulosani o'chirish", haftaYoq: 'Haftalik xulosani yoqish', kat: 'Kategoriya', orqaga: 'Orqaga', keyinroq: 'Keyinroq', togrila: "✏️ To'g'rilash", tayyor: '✅ Tayyor', eslOchir: "Eslatmani o'chirish", eslYoq: 'Eslatmani yoqish', ochir: "O'chirish", tuzat: 'Tuzatish', qaytar: 'Qaytarish', bekor: 'Bekor qilish', ilova: 'Ilovani ochish', muddat: 'Muddat', qarzlar: 'Qarzlar', qaytdi: 'Hammasi qaytdi', toladim: "Hammasini to'ladim", ha: "Ha, hammasini o'chir", yoq: "Yo'q" },
   muddatlar: [['Ertaga', 1], ['1 hafta', 7], ['2 hafta', 14], ['1 oy', 30], ['3 oy', 90], ['Muddatsiz', 0]], qachon: 'Qachongacha?',
+  bosh: { savol: "🔄 Boshidan boshlash. Qaysi biri kerak?\n\n✏️ Faqat pulni to'g'rilash: yozuvlar joyida qoladi.\n🧹 Tozalash: kirim-chiqim yozuvlari ketadi, qarz, maqsad va limitlar qoladi.\n🗑 Hammasini o'chirish: hech narsa qolmaydi.",
+    pul: "✏️ Faqat pulimni to'g'rilash", toza: '🧹 Kirim-chiqimni tozalash', hammasi: "🗑 Hammasini o'chirish", ha: '🧹 Ha, tozala', qaytar: '↩️ Qaytarish', bosh: "Tozalaydigan yozuv yo'q.",
+    rost: n => `🧹 ${n} ta kirim-chiqim yozuvingiz tozalanadi, hisobotlar noldan boshlanadi.\n\nQarz, maqsad, limit va balansingiz qoladi. Avval nusxasini olmoqchi bo'lsangiz: /excel\n\nTozalaymi?`,
+    boldi: (n, b) => `🧹 ${n} ta yozuv tozalandi.\n👛 ${b}\n\nAdashgan bo'lsangiz, 24 soat ichida qaytarib olasiz 👇`, qaytdi: (n, b) => `↩️ ${n} ta yozuv joyiga qaytdi.\n👛 ${b}`, kech: "24 soat o'tib ketdi, endi qaytarib bo'lmaydi.",
+    oila: "Hisobingiz umumiy, unda oiladagilarning yozuvlari ham bor. Tozalash uchun avval /oila orqali umumiy hisobni to'xtating." },
   ochirSavol: "Hamma yozuvlaringiz va sozlamalaringiz butunlay o'chadi. Qaytarib bo'lmaydi. O'chiraymi?", hammasiOchdi: "Hamma ma'lumotingiz o'chirildi.", ochmadi: "Hech narsa o'chirilmadi.",
   topilmadi: 'Yozuv topilmadi', qarzTopilmadi: 'Qarz topilmadi', matnKerak: 'Hozircha matn va ovozli xabarni tushunaman. Masalan: obed 35 ming',
   ovoz: { yoq: 'Ovozni hozir taniy olmadim. Birozdan keyin qayta yuboring yoki matn qilib yozing.', ulanmagan: 'Ovozli xabar hali ulanmagan. Hozircha matn qilib yozing, masalan: obed 35 ming',
@@ -147,7 +152,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot egasi Telegram'dagi ismingizni ko'radi, summalaringiz unga ko'rsatilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
   aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
     kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Boshidan boshlash, o'chirish" },
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -190,7 +195,7 @@ const ru = {
 /dost – пригласить друга
 /aloqa – задать вопрос
 /shartlar – условия и конфиденциальность
-/ochirish – удалить все мои данные`,
+/ochirish – начать сначала или удалить всё`,
   salom: ism => `👋 Здравствуйте${ism ? ', ' + ism : ''}! Я Cho'ntak, записываю, куда уходят ваши деньги.`,
   tilOk: 'Буду писать по-русски. Например: обед 35 тысяч',
   balans: 'Баланс', togrimi: 'Всё верно?', tayyor: '🎉 Всё готово! Теперь отправляйте сюда каждый расход или доход:\n\n✍️ обед 35 тысяч\n✍️ пришла зарплата 6 млн\n🎙 или скажите голосом\n\nПопробуйте прямо сейчас 👇', keyin: 'Хорошо, указать можно позже: /balans',
@@ -255,6 +260,11 @@ const ru = {
     varaq: ['Записи', 'Долги'], ustun: ['Дата', 'Категория', 'Описание', 'Доход, сум', 'Расход, сум'], dollar: ['Доход, $', 'Расход, $'], qarz: ['Кто', 'Кто должен', 'Сумма', 'Осталось', 'Срок'], kim: { b: 'Должны вам', o: 'Должны вы' } },
   t: { haftaOchir: 'Выключить итоги недели', haftaYoq: 'Включить итоги недели', kat: 'Категория', orqaga: 'Назад', keyinroq: 'Позже', togrila: '✏️ Исправить', tayyor: '✅ Готово', eslOchir: 'Выключить напоминание', eslYoq: 'Включить напоминание', ochir: 'Удалить', tuzat: 'Исправить', qaytar: 'Вернуть', bekor: 'Отменить', ilova: 'Открыть приложение', muddat: 'Срок', qarzlar: 'Долги', qaytdi: 'Всё вернули', toladim: 'Я всё вернул', ha: 'Да, удалить всё', yoq: 'Нет' },
   muddatlar: [['Завтра', 1], ['1 неделя', 7], ['2 недели', 14], ['1 месяц', 30], ['3 месяца', 90], ['Без срока', 0]], qachon: 'До какого числа?',
+  bosh: { savol: '🔄 Начать сначала. Что нужно?\n\n✏️ Исправить только сумму: записи останутся.\n🧹 Очистить: доходы и расходы уйдут, долги, цели и лимиты останутся.\n🗑 Удалить всё: не останется ничего.',
+    pul: '✏️ Исправить только сумму', toza: '🧹 Очистить доходы и расходы', hammasi: '🗑 Удалить всё', ha: '🧹 Да, очистить', qaytar: '↩️ Вернуть', bosh: 'Очищать нечего, записей нет.',
+    rost: n => `🧹 Будет очищено записей: ${n}. Отчёты начнутся с нуля.\n\nДолги, цели, лимиты и баланс останутся. Если сначала нужна копия: /excel\n\nОчистить?`,
+    boldi: (n, b) => `🧹 Очищено записей: ${n}.\n👛 ${b}\n\nЕсли ошиблись, вернуть можно в течение 24 часов 👇`, qaytdi: (n, b) => `↩️ Возвращено записей: ${n}.\n👛 ${b}`, kech: 'Прошло больше 24 часов, вернуть уже нельзя.',
+    oila: 'Ваш счёт общий, в нём есть записи членов семьи. Чтобы очистить, сначала остановите общий счёт через /oila.' },
   ochirSavol: 'Все ваши записи и настройки будут удалены навсегда. Восстановить их нельзя. Удалить?', hammasiOchdi: 'Все ваши данные удалены.', ochmadi: 'Ничего не удалено.',
   topilmadi: 'Запись не найдена', qarzTopilmadi: 'Долг не найден', matnKerak: 'Пока понимаю только текст и голосовые. Например: обед 35 тысяч',
   ovoz: { yoq: 'Не удалось распознать голос. Попробуйте чуть позже или напишите текстом.', ulanmagan: 'Голосовые пока не подключены. Напишите текстом, например: обед 35 тысяч',
@@ -284,7 +294,7 @@ const ru = {
     matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Владелец бота видит ваше имя в Telegram, суммы ему не показываются.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
   aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
     kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Начать сначала, удалить' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

@@ -10,13 +10,13 @@ export async function statistika(env, odam) {
   if (!ega) return `Statistika faqat bot egasiga ko'rinadi.\n\nBot sizniki bo'lsa, Cloudflare'da ADMIN_ID nomli Secret qo'shing. Qiymati, ya'ni sizning Telegram raqamingiz:\n${odam}`;
   if (ega !== odam) return null;
   const b = kun(), v = n => Date.parse(kun(n) + 'T00:00:00+05:00');
-  const s = await env.DB.prepare(`WITH f AS (SELECT CASE a WHEN 0 THEN odam ELSE a END odam, MAX(v) v, SUM(v>=?3) bugun FROM yozuv WHERE o=0 GROUP BY 1)
+  const s = await env.DB.prepare(`WITH f AS (SELECT CASE a WHEN 0 THEN odam ELSE a END odam, MAX(v) v, SUM(v>=?3) bugun FROM yozuv WHERE o<>1 GROUP BY 1)
     SELECT (SELECT COUNT(*) FROM odam) jami, (SELECT COUNT(*) FROM odam WHERE qoshildi=?1) yb, (SELECT COUNT(*) FROM odam WHERE qoshildi>=?2) yh,
       (SELECT COUNT(*) FROM f) yozgan, (SELECT COUNT(*) FROM f WHERE v>=?3) fb, (SELECT COUNT(*) FROM f WHERE v>=?4) fh, (SELECT COUNT(*) FROM f WHERE v>=?5) fo,
       (SELECT SUM(bugun) FROM f) yozuv, (SELECT SUM(n) FROM ovoz WHERE d=?1) ovoz, (SELECT COUNT(*) FROM til WHERE t='ru') ru,
       (SELECT COUNT(*) FROM odam WHERE qoshildi<?2) eski, (SELECT COUNT(*) FROM odam JOIN f ON f.odam=odam.id WHERE qoshildi<?2 AND f.v>=?4) qolgan,
       (SELECT COUNT(*) FROM taklif) dost, (SELECT COUNT(DISTINCT kim) FROM taklif) chaqirgan, (SELECT COUNT(DISTINCT hisob) FROM oila) oila, (SELECT COUNT(DISTINCT odam) FROM maqsad WHERE o=0) maqsad`).bind(b, kun(6), v(0), v(6), v(29)).first();
-  const { results: mb } = await env.DB.prepare("SELECT m, COUNT(*) n, SUM(id IN (SELECT CASE a WHEN 0 THEN odam ELSE a END FROM yozuv WHERE o=0)) f FROM odam WHERE m<>'' GROUP BY m ORDER BY n DESC").all();
+  const { results: mb } = await env.DB.prepare("SELECT m, COUNT(*) n, SUM(id IN (SELECT CASE a WHEN 0 THEN odam ELSE a END FROM yozuv WHERE o<>1)) f FROM odam WHERE m<>'' GROUP BY m ORDER BY n DESC").all();
   return `📊 Statistika, ${b.split('-').reverse().join('.')}
 
 👥 Jami odam: ${son(s.jami)} (kimlar: /odamlar)
@@ -72,7 +72,7 @@ export async function tanish(env, tg, f, m, boshlash, tugma) {
 export async function odamlar(env, odam) {
   if (egaId(env) !== odam) return null;
   const { results: r } = await env.DB.prepare(`SELECT o.id, o.qoshildi, o.m, k.ism, k.u, EXISTS(SELECT 1 FROM taklif t WHERE t.odam=o.id) dost, (SELECT COUNT(*) FROM odam) jami,
-    o.id IN (SELECT CASE a WHEN 0 THEN odam ELSE a END FROM yozuv WHERE o=0) yozgan
+    o.id IN (SELECT CASE a WHEN 0 THEN odam ELSE a END FROM yozuv WHERE o<>1) yozgan
     FROM odam o LEFT JOIN kimlar k ON k.odam=o.id ORDER BY o.qoshildi DESC, o.rowid DESC LIMIT 40`).all();
   return `👥 Botga qo'shilganlar: ${son(r[0]?.jami)}${r[0]?.jami > 40 ? ' (oxirgi 40 tasi)' : ''}\n\n` + r.map((o, i) => `${i + 1}. ${kimNomi(o)}${o.id === odam ? ', bu siz' : ''}\n    ${o.qoshildi.split('-').reverse().join('.')}${qayerdan(o) ? ', ' + qayerdan(o) : ''}, ${o.yozgan ? '✅ yozuv qilgan' : "hali yozuv yo'q"}`).join('\n')
     + "\n\nIsmi noma'lum odam botga yana yozganda, ismi chiqadi. Summalar va yozuvlar bu yerda ko'rinmaydi.";
