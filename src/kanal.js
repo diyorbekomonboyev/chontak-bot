@@ -36,9 +36,9 @@ export async function kanalUla(env, tg, odam, matn) {
   return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Bosmaguningizcha kanalga hech narsa chiqmaydi.\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
 }
 // /post video: tayyor video, muqovasi bilan. Matndagi havola ham kanaldan kelganlarni sanaydi
-const VIDEO = { f: 'tanga', t: "Oyligingiz gapira olganida, nima derdi? 😅\n\n☕️ Kofe 15 ming, 🚕 taksi 20 ming. «Mayda narsa», lekin oyiga 1 050 000 so'm!\n\nPulingizni ushlang: yozasiz yoki ovozda aytasiz, bot hisoblab boradi. Bepul 👇" };
+const VIDEO = { f: 'tanga-2', sek: 39, t: "Oyligingiz gapira olganida, nima derdi? 😅\n\nPulingizni 3 qadamda ushlang:\n\n1️⃣ Tagidagi tugma bilan botni oching va Start ni bosing\n2️⃣ Qancha pulingiz borligini yozing: 2 mln\n3️⃣ Har xarajatni yozing yoki ovozda ayting: kofe 15 ming\n\nQolganini bot o'zi hisoblaydi. Bepul 👇" };
 async function videoKorsat(env, tg, odam, asos) {
-  const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: 22, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
+  const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: VIDEO.sek, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
   let j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${VIDEO.f}.jpg` });
   if (!j.ok) j = await tg(env, 'sendVideo', d);
   if (!j.ok) await tg(env, 'sendMessage', { chat_id: odam, text: `Videoni ko'rsatib bo'lmadi. Shu xabarni skrinshot qilib, dasturchiga yuboring:\n${j.description || "noma'lum xato"}` });
