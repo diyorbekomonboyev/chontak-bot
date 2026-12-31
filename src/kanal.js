@@ -11,6 +11,12 @@ export const POSTLAR = [
   { t: "💵 Dollar kursi har kuni ertalab\n\nBot soat 9 dan keyin Markaziy bank kursini yuboradi. Kerakli songa yetganda ham aytadi, shunday yozing: «dollar 12 500 bo'lsa ayt».\n\nKerak bo'lmasa, bitta tugma bilan o'chirasiz." },
   { t: "🔴 Oylik limit qo'ying\n\nBotga yozing: «ovqatga limit 1 mln». Limitning 80 foizi tugaganda bot ogohlantiradi, ya'ni hali kech bo'lmasidan.\n\nQaysi xarajatingizga limit kerak? Avval bir oy yozib boring, keyin qo'ying." },
 ];
+// Yonga suriladigan post (Bot API rich message, tg-slideshow): kanalning birinchi, qadab qo'yiladigan posti
+const SLAYD = 7;
+export const suriladigan = asos => ({ html: `<tg-slideshow>${Array.from({ length: SLAYD }, (_, i) => `<img src="${asos}/s${i + 1}.jpg"/>`).join('')}</tg-slideshow>
+<p>👋 Salom! Bu <b>Cho'ntak AI</b> kanali. Rasmlarni yonga suring 👉</p>
+<p>✍️ «Obed 35 ming» deb yozasiz yoki 🎙 ovozda aytasiz, bot pulingizni o'zi hisoblab boradi.</p>
+<p>Bu yerda yangiliklar va pul tejash maslahatlari bo'ladi. Bot bepul, sinab ko'ring 👇</p>` });
 const ol = async env => { const r = await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='kanal'").first(); return r && JSON.parse(r.qiymat); };
 const qoy = (env, k) => env.DB.prepare("INSERT INTO tizim VALUES('kanal', ?) ON CONFLICT(kalit) DO UPDATE SET qiymat=excluded.qiymat").bind(JSON.stringify(k)).run();
 export const kanalNomi = async env => (await ol(env))?.nom;
@@ -26,8 +32,8 @@ export async function kanalUla(env, tg, odam, matn) {
   const id = c.result.id, [bot, ega] = await Promise.all([+env.BOT_TOKEN.split(':')[0], odam].map(user_id => tg(env, 'getChatMember', { chat_id: id, user_id })));
   if (!['administrator', 'creator'].includes(bot.result?.status) || !bot.result.can_post_messages) return `Bot @${nom} kanalida admin emas yoki xabar joylash ruxsati yo'q.\n\n${YORIQ}`;
   if (!['administrator', 'creator'].includes(ega.result?.status)) return `Siz @${nom} kanalining admini emassiz.`;
-  await qoy(env, { n: bor?.n || 0, id, nom: c.result.username || nom });
-  return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi postni ko'rish: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni\n\nSiz tugmani bosmaguningizcha kanalga hech narsa chiqmaydi.`;
+  await qoy(env, { n: bor?.n || 0, s: bor?.id === id ? bor.s : 0, id, nom: c.result.username || nom });
+  return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Bosmaguningizcha kanalga hech narsa chiqmaydi.\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
 }
 /** Postni avval egasining o'ziga ko'rsatadi */
 export async function postKorsat(env, tg, odam, matn, asos) {
@@ -35,7 +41,12 @@ export async function postKorsat(env, tg, odam, matn, asos) {
   const k = await ol(env), yoz = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, ...q });
   if (!k) { await yoz(YORIQ); return true; }
   const ozi = matn.replace(/^\/post(@\w+)?/, '').trim(), p = ozi ? { t: ozi } : POSTLAR[k.n];
-  if (!p) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni."); return true; }
+  if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni."); return true; }
+  if (!ozi && !k.s) {
+    const j = await tg(env, 'sendRichMessage', { chat_id: odam, rich_message: suriladigan(asos), reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:s' }], [{ text: '⏭ Buni tashlab, keyingisi', callback_data: 'po:s' }]] } });
+    if (!j.ok) await yoz(`Suriladigan postni ko'rsatib bo'lmadi. Shu xabarni skrinshot qilib, dasturchiga yuboring:\n${j.description || "noma'lum xato"}`, { reply_markup: { inline_keyboard: [[{ text: '⏭ Keyingi post', callback_data: 'po:s' }]] } });
+    return true;
+  }
   const reply_markup = { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: `pj:${ozi ? 'x' : k.n}` }], ...ozi ? [] : [[{ text: '⏭ Buni tashlab, keyingisi', callback_data: 'po:' + k.n }]]] };
   const r = p.rasm ? await tg(env, 'sendPhoto', { chat_id: odam, photo: `${asos}/${p.rasm}`, caption: p.t, reply_markup }) : await yoz(p.t, { reply_markup });
   if (!r.ok) await yoz("Postni ko'rsatib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
@@ -45,16 +56,18 @@ const keyingi = (env, n) => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiy
 /** Tugmalar: javob matni yoki null (egasi emas) */
 export async function postTugma(env, tg, odam, x, amal, id, asos) {
   if (egaId(env) !== odam) return null;
-  const n = /^\d{1,4}$/.test(id) ? +id : -1, k = await ol(env), tugmasiz = () => tg(env, 'editMessageReplyMarkup', { chat_id: odam, message_id: x.message_id });
+  const s = id === 's', n = /^\d{1,4}$/.test(id) ? +id : -1, k = await ol(env), tugmasiz = () => tg(env, 'editMessageReplyMarkup', { chat_id: odam, message_id: x.message_id });
   if (!k) return 'Kanal ulanmagan: /kanal';
-  if (amal === 'po') { await keyingi(env, n); await tugmasiz(); await postKorsat(env, tg, odam, '/post', asos); return ''; }
+  const slaydOk = () => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 1) WHERE kalit='kanal'").run();
+  if (amal === 'po') { await (s ? slaydOk() : keyingi(env, n)); await tugmasiz(); await postKorsat(env, tg, odam, '/post', asos); return ''; }
   // ikki marta bosilsa ham bir marta chiqadi
   const kalit = 'post:' + x.message_id;
   if (!(await env.DB.prepare('INSERT OR IGNORE INTO tizim VALUES(?, ?)').bind(kalit, '1').run()).meta.changes) return 'Bu post allaqachon joylangan';
-  const r = await tg(env, 'copyMessage', { chat_id: k.id, from_chat_id: odam, message_id: x.message_id, reply_markup: { inline_keyboard: [[{ text: '🤖 Botni ochish', url: BOT }]] } });
+  const reply_markup = { inline_keyboard: [[{ text: '🤖 Botni ochish', url: BOT }]] };
+  const r = s ? await tg(env, 'sendRichMessage', { chat_id: k.id, rich_message: suriladigan(asos), reply_markup }) : await tg(env, 'copyMessage', { chat_id: k.id, from_chat_id: odam, message_id: x.message_id, reply_markup });
   if (!r.ok) { await env.DB.prepare('DELETE FROM tizim WHERE kalit=?').bind(kalit).run(); return "Joylab bo'lmadi. Bot kanalda admin ekanini tekshiring"; }
-  if (n >= 0) await keyingi(env, n);
+  if (s) await slaydOk(); else if (n >= 0) await keyingi(env, n);
   await tugmasiz();
-  await tg(env, 'sendMessage', { chat_id: odam, text: `✅ Joylandi: https://t.me/${k.nom}/${r.result.message_id}\n\nKeyingi post tayyor turibdi, ertaga /post deb yozing.` });
+  await tg(env, 'sendMessage', { chat_id: odam, text: `✅ Joylandi: https://t.me/${k.nom}/${r.result.message_id}${s ? "\n\n📌 Uni kanalda bosib turib, qadab qo'ying (Закрепить)." : ''}\n\nKeyingi post tayyor turibdi, ertaga /post deb yozing.` });
   return 'Joylandi';
 }

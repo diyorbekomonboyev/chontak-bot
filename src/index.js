@@ -641,7 +641,7 @@ async function xabar(xom, x, asos) {
     return yoz(j.text, j.tugma && { reply_markup: j.tugma });
   }
   if (b === '/shartlar') return yoz(m.shart.matn, { reply_markup: { inline_keyboard: [[{ text: m.shart.och, web_app: { url: `${asos}/shartlar?til=${m.kod}` } }]] } });
-  if (b === '/kanal') { const t = await kanalUla(env, tg, kim, matn); if (t) return yoz(t, { link_preview_options: { is_disabled: true } }); }
+  if (b === '/kanal') { const t = await kanalUla(env, tg, kim, matn); if (t) { await yoz(t, { link_preview_options: { is_disabled: true } }); if (t.includes('ulandi!')) await postKorsat(env, tg, kim, '/post', asos); return; } }
   if (b === '/post' && await postKorsat(env, tg, kim, matn, asos)) return;
   if (b === '/statistika') { const t = await statistika(env, kim); if (t) return yoz(t); }
   if (!x.voice) {
