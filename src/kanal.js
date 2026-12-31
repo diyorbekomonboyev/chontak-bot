@@ -35,19 +35,22 @@ export async function kanalUla(env, tg, odam, matn) {
   await qoy(env, { n: bor?.n || 0, s: bor?.id === id ? bor.s : 0, id, nom: c.result.username || nom });
   return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Bosmaguningizcha kanalga hech narsa chiqmaydi.\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
 }
+const boshidan = env => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 0, '$.n', 0) WHERE kalit='kanal'").run();
+const QAYT = [{ text: '↩️ Birinchi postga qaytish', callback_data: 'po:b' }];
 /** Postni avval egasining o'ziga ko'rsatadi */
 export async function postKorsat(env, tg, odam, matn, asos) {
   if (egaId(env) !== odam) return null;
+  if (/^\/post(@\w+)?\s+boshidan$/i.test(matn.trim())) { await boshidan(env); matn = '/post'; }
   const k = await ol(env), yoz = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, ...q });
   if (!k) { await yoz(YORIQ); return true; }
   const ozi = matn.replace(/^\/post(@\w+)?/, '').trim(), p = ozi ? { t: ozi } : POSTLAR[k.n];
-  if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni."); return true; }
+  if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni.", { reply_markup: { inline_keyboard: [QAYT] } }); return true; }
   if (!ozi && !k.s) {
     const j = await tg(env, 'sendRichMessage', { chat_id: odam, rich_message: suriladigan(asos), reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:s' }], [{ text: '⏭ Buni tashlab, keyingisi', callback_data: 'po:s' }]] } });
     if (!j.ok) await yoz(`Suriladigan postni ko'rsatib bo'lmadi. Shu xabarni skrinshot qilib, dasturchiga yuboring:\n${j.description || "noma'lum xato"}`, { reply_markup: { inline_keyboard: [[{ text: '⏭ Keyingi post', callback_data: 'po:s' }]] } });
     return true;
   }
-  const reply_markup = { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: `pj:${ozi ? 'x' : k.n}` }], ...ozi ? [] : [[{ text: '⏭ Buni tashlab, keyingisi', callback_data: 'po:' + k.n }]]] };
+  const reply_markup = { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: `pj:${ozi ? 'x' : k.n}` }], ...ozi ? [] : [[{ text: '⏭ Buni tashlab, keyingisi', callback_data: 'po:' + k.n }], QAYT]] };
   const r = p.rasm ? await tg(env, 'sendPhoto', { chat_id: odam, photo: `${asos}/${p.rasm}`, caption: p.t, reply_markup }) : await yoz(p.t, { reply_markup });
   if (!r.ok) await yoz("Postni ko'rsatib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
   return true;
@@ -59,7 +62,7 @@ export async function postTugma(env, tg, odam, x, amal, id, asos) {
   const s = id === 's', n = /^\d{1,4}$/.test(id) ? +id : -1, k = await ol(env), tugmasiz = () => tg(env, 'editMessageReplyMarkup', { chat_id: odam, message_id: x.message_id });
   if (!k) return 'Kanal ulanmagan: /kanal';
   const slaydOk = () => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 1) WHERE kalit='kanal'").run();
-  if (amal === 'po') { await (s ? slaydOk() : keyingi(env, n)); await tugmasiz(); await postKorsat(env, tg, odam, '/post', asos); return ''; }
+  if (amal === 'po') { await (id === 'b' ? boshidan(env) : s ? slaydOk() : keyingi(env, n)); await tugmasiz(); await postKorsat(env, tg, odam, '/post', asos); return ''; }
   // ikki marta bosilsa ham bir marta chiqadi
   const kalit = 'post:' + x.message_id;
   if (!(await env.DB.prepare('INSERT OR IGNORE INTO tizim VALUES(?, ?)').bind(kalit, '1').run()).meta.changes) return 'Bu post allaqachon joylangan';
