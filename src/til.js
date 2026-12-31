@@ -22,6 +22,7 @@ const uz = {
 💵 Dollar so'mdan alohida yuradi:
 • telefon 100 dollar
 • 100 dollar sotdim 1 260 000 so'mga
+• 100 dollar necha so'm?
 
 🤝 Qarzlar:
 • Olimga 500 ming qarz berdim, 15-yanvargacha
@@ -36,6 +37,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /bugun – bugungi hisob
 /oy – shu oy
 /balans – hozirgi pulingiz
+/kurs – dollar kursi
 /hafta – haftalik xulosa
 /limit – oylik limitlar
 /takror – har oygi to'lovlar
@@ -54,7 +56,8 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   balansBir: b => `Hisobingizda ${b} ko'rinyapti, lekin boshida qancha pulingiz borligini bilmayman.`,
   balansKichik: n => `${n} so'mmi yoki ${n} mingmi? Aniq qilib yozing, masalan: ${n || 500} ming`,
   maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln" },
-  ayir: { sotildi: u => `${u} sotildi`, olindi: u => `${u} sotib olindi`, kurs: 'Kurs', som: "Necha so'mga ekanini ham yozing, shunda ikkala hisobingiz to'g'ri chiqadi. Masalan: 100 dollar sotdim 1 260 000 so'mga", xatoKurs: "Kurs g'alati chiqdi, hech narsa yozmadim. Summani tekshirib qayta yozing. Masalan: 100 dollar sotdim 1 260 000 so'mga" },
+  kurs: { bir: '1 dollar', mb: 'Markaziy bank kursi', zaxira: "Xalqaro bozor kursi (Markaziy bank hozir javob bermadi)", farq: "Bank va ayirboshlash shoxobchalarida biroz farq qiladi.", jami: "Hammasi so'mda", yoq: "Kursni hozir ololmadim. Birozdan keyin qayta urinib ko'ring." },
+  ayir: { taklif: (k, s) => `Yoki bugungi kurs (${k}) bo'yicha ${s} deb yozaymi?`, sotildi: u => `${u} sotildi`, olindi: u => `${u} sotib olindi`, kurs: 'Kurs', som: "Necha so'mga ekanini ham yozing, shunda ikkala hisobingiz to'g'ri chiqadi. Masalan: 100 dollar sotdim 1 260 000 so'mga", xatoKurs: "Kurs g'alati chiqdi, hech narsa yozmadim. Summani tekshirib qayta yozing. Masalan: 100 dollar sotdim 1 260 000 so'mga" },
   katSor: 'Qaysi kategoriya?', eslabQol: (i, k) => `Eslab qoldim: "${i}" endi ${k}`,
   kechki: '🌙 Bugun hech narsa yozmadingiz. Pul ketgan bo\'lsa, unutmasdan yozib qo\'ying. Masalan: obed 35 ming',
   eslYoq: "🔕 Kechki eslatma o'chirilgan.", eslBor: "🔔 Kechki eslatma yoqilgan. Bir kun hech narsa yozmasangiz, soat 20:00 dan keyin eslataman.",
@@ -108,7 +111,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
   aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
     kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -122,6 +125,7 @@ const ru = {
 💵 Доллары считаются отдельно от сумов:
 • телефон 100 долларов
 • продал 100 долларов за 1 260 000 сум
+• сколько сум 100 долларов?
 
 🤝 Долги:
 • дал Олиму в долг 500 тысяч до 15 января
@@ -136,6 +140,7 @@ const ru = {
 /bugun – за сегодня
 /oy – за этот месяц
 /balans – сколько денег сейчас
+/kurs – курс доллара
 /hafta – итоги недели
 /limit – лимиты на месяц
 /takror – ежемесячные платежи
@@ -154,7 +159,8 @@ const ru = {
   balansBir: b => `Сейчас на счету ${b}, но я не знаю, сколько денег у вас было вначале.`,
   balansKichik: n => `${n} сум или ${n} тысяч? Напишите точнее, например: ${n || 500} тысяч`,
   maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн' },
-  ayir: { sotildi: u => `Продано ${u}`, olindi: u => `Куплено ${u}`, kurs: 'Курс', som: 'Напишите и сумму в сумах, чтобы оба счёта сошлись. Например: продал 100 долларов за 1 260 000 сум', xatoKurs: 'Курс получился странным, ничего не записал. Проверьте сумму и напишите ещё раз. Например: продал 100 долларов за 1 260 000 сум' },
+  kurs: { bir: '1 доллар', mb: 'Курс Центрального банка', zaxira: 'Международный рыночный курс (Центробанк сейчас не ответил)', farq: 'В банках и обменниках курс немного отличается.', jami: 'Всего в сумах', yoq: 'Не удалось получить курс. Попробуйте чуть позже.' },
+  ayir: { taklif: (k, s) => `Или записать по сегодняшнему курсу (${k}): ${s}?`, sotildi: u => `Продано ${u}`, olindi: u => `Куплено ${u}`, kurs: 'Курс', som: 'Напишите и сумму в сумах, чтобы оба счёта сошлись. Например: продал 100 долларов за 1 260 000 сум', xatoKurs: 'Курс получился странным, ничего не записал. Проверьте сумму и напишите ещё раз. Например: продал 100 долларов за 1 260 000 сум' },
   katSor: 'Какая категория?', eslabQol: (i, k) => `Запомнил: «${i}» теперь ${k}`,
   kechki: '🌙 Сегодня вы ничего не записали. Если были траты, запишите, пока не забыли. Например: обед 35 тысяч',
   eslYoq: '🔕 Вечернее напоминание выключено.', eslBor: '🔔 Вечернее напоминание включено. Если за день ничего не записано, напомню после 20:00.',
@@ -208,7 +214,7 @@ const ru = {
     matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
   aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
     kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

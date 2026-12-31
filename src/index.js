@@ -6,7 +6,8 @@ import { excel } from './excel.js';
 import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
 import { statistika, dostHavola, dostKeldi, aloqa, aloqaSor } from './egasi.js';
-const { tahlil, ayirbosh, KATEGORIYALAR: KAT, orgatilgan, asosiy } = Tahlil;
+import { kursOl, kursMatn, somda } from './kurs.js';
+const { tahlil, ayirbosh, kursSorov, KATEGORIYALAR: KAT, orgatilgan, asosiy } = Tahlil;
 
 const ENG_KOP_YOZUV = 20000, OVOZ_SONIYA = 60, OVOZ_KUNIGA = 40, UMR = 48 * 3600;
 const matnBayt = s => new TextEncoder().encode(s);
@@ -74,6 +75,11 @@ const holatOl = async (env, odam) => (await env.DB.prepare('SELECT * FROM holat 
 const balansOl = (env, odam) => env.DB.prepare(`SELECT COALESCE((SELECT b FROM holat WHERE odam=?1), 0) + ${YIGINDI('')} s, COALESCE((SELECT bu FROM holat WHERE odam=?1), 0) + ${YIGINDI('usd')} u`).bind(odam).first();
 const balMatn = (m, b) => m.pul(b.s) + (b.u ? ` ${m.va} ${m.pul(b.u, 'usd')}` : '');
 const balSatr = async (m, env, odam) => `${m.balans}: ${balMatn(m, await balansOl(env, odam))}`;
+/** Dollari borlarga: hammasi so'mda taxminan qancha */
+async function balToliq(m, env, odam) {
+  const b = await balansOl(env, odam), k = b.u && await kursOl(env);
+  return `👛 ${m.balans}: ${balMatn(m, b)}` + (k ? `\n≈ ${m.kurs.jami}: ${m.pul(b.s + somda(b.u, k))}\n(${m.kurs.bir} = ${m.pul(Math.round(k.k))})` : '');
+}
 const balansKut = (env, odam) => env.DB.prepare('INSERT INTO holat(odam, kut, sorov) VALUES(?1, ?2, 1) ON CONFLICT(odam) DO UPDATE SET kut=?2, sorov=1').bind(odam, Date.now() + 86400e3).run();
 /** Faqat aytilgan valyutani o'zgartiradi */
 const balansQoy = (env, odam, b, mid) => env.DB.prepare(`INSERT INTO holat(odam, b, bu, sorov, mid) VALUES(?1, COALESCE(?2 - ${YIGINDI('')}, 0), COALESCE(?3 - ${YIGINDI('usd')}, 0), 1, ?4)
@@ -282,7 +288,15 @@ const ayirMatn = (m, u, s, yon, d) => `💱 ${m.ayir[yon](m.pul(u, 'usd'))}\n${y
 async function ayirGap(m, env, odam, matn, pref, vaqt) {
   const a = ayirbosh(matn, m.kod);
   if (!a) return null;
-  if (a.xato) return { text: a.xato === 'kurs' ? m.ayir.xatoKurs : m.ayir.som };
+  if (a.xato === 'kurs') return { text: m.ayir.xatoKurs };
+  if (a.xato) {
+    // so'mi aytilmagan: Markaziy bank kursi bilan yozishni taklif qilamiz, o'zimizcha yozmaymiz
+    const k = await kursOl(env), s = k ? somda(a.u, k) : 0;
+    return { text: m.ayir.som + (s ? `\n\n${m.ayir.taklif(m.pul(Math.round(k.k)), m.pul(s))}` : ''), tugma: s ? { inline_keyboard: [[{ text: `✅ ${m.pul(s)}`, callback_data: `vk:${pref}:${a.yon[0]}${a.kun}-${a.u}-${s}` }]] } : undefined };
+  }
+  return ayirYoz(m, env, odam, a, pref, vaqt);
+}
+async function ayirYoz(m, env, odam, a, pref, vaqt) {
   const { n } = await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=?').bind(odam).first();
   if (n >= ENG_KOP_YOZUV) return { text: m.tolgan };
   const d = kun(a.kun), y = { k: 'valyuta', i: m.ayir[a.yon](m.pul(a.u, 'usd')), d }, sot = a.yon === 'sotildi';
@@ -395,7 +409,7 @@ async function tana(req) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Xato(400, 'json');
   return d;
 }
-async function api(req, env, yol) {
+async function api(req, env, yol, fon) {
   const odam = await kim(req, env);
   await baza(env);
   const m = await tilOl(env, odam);
@@ -404,7 +418,7 @@ async function api(req, env, yol) {
     const [o, y] = await env.DB.batch([env.DB.prepare('SELECT sozlama, lugat FROM odam WHERE id=?').bind(odam),
       env.DB.prepare('SELECT id,t,s,k,i,d,v,p FROM yozuv WHERE odam=? AND o=0').bind(odam)]);
     const h = await holatOl(env, odam);
-    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu });
+    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu, kurs: await kursOl(env, fon) });
   }
   if (req.method !== 'POST') throw new Xato(404, 'yoq');
   const d = await tana(req);
@@ -423,6 +437,8 @@ async function api(req, env, yol) {
     if (!/^[\w-]{1,30}$/.test(d.id)) throw new Xato(400, 'id');
     const rj = matnMi(d.matn, 1000) && await rejaGap(m, env, odam, d.matn, 'i' + d.id.replaceAll('-', '_'), Date.now());
     if (rj) return json({ javob: [rj.text] });
+    const ks = matnMi(d.matn, 1000) && kursSorov(d.matn, m.kod);
+    if (ks) { const k = await kursOl(env); return json({ javob: [k ? kursMatn(m, k, ks) : m.kurs.yoq] }); }
     const ay = matnMi(d.matn, 1000) && await ayirGap(m, env, odam, d.matn, 'i' + d.id.replaceAll('-', '_'), Date.now());
     if (ay) return json({ javob: [ay.text] });
     const bal = matnMi(d.matn, 1000) && balansTahlil(d.matn, m.kod, false);
@@ -492,8 +508,10 @@ async function xabar(env, x, asos) {
   if (b === '/start' && yangiOdam) await dostKeldi(env, tg, odam, matn);
   if (b === '/start' || b === '/til') return yoz("Tilni tanlang 👇\nВыберите язык 👇", { reply_markup: TIL_TUGMA });
   if (b === '/bugun') return yoz(await hisob(m, env, odam, kun(), kun(), m.bugun), ochish);
+  const ks = b === '/kurs' ? kursSorov(matn.slice(5), m.kod) || {} : !b && kursSorov(matn.slice(0, 1000), m.kod);
+  if (ks) { const k = await kursOl(env); return yoz(k ? kursMatn(m, k, ks) : m.kurs.yoq); }
   if (b === '/oy') return yoz(await hisob(m, env, odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', m.oy), ochish);
-  if (b === '/balans' && !/\d/.test(matn)) return yoz(`👛 ${await balSatr(m, env, odam)}`, { reply_markup: balansTugma(m) });
+  if (b === '/balans' && !/\d/.test(matn)) return yoz(await balToliq(m, env, odam), { reply_markup: balansTugma(m) });
   if (b === '/eslatma') { const { esl } = await holatOl(env, odam); return yoz(esl ? m.eslBor : m.eslYoq, { reply_markup: eslTugma(m, esl) }); }
   if (b === '/ochirish') return yoz(m.ochirSavol, { reply_markup: { inline_keyboard: [[{ text: m.t.ha, callback_data: 'hammasi' }, { text: m.t.yoq, callback_data: 'yoq' }]] } });
   if (b === '/qarz') { const j = royxatMatn(m, await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
@@ -637,6 +655,9 @@ async function tugma(env, c, asos) {
       else if (amal === 'qm') await almash(`${qarzMatn(m, q)}\n\n${m.qachon}`, { inline_keyboard: [0, 3].map(i => m.muddatlar.slice(i, i + 3).map(([text, n]) => ({ text, callback_data: `qd:${id}:${n}` }))) });
       else if (q.o) await almash(`${m.ochildi}: ${m.kimga(q)}, ${m.pul(q.s, q.p)}`, { inline_keyboard: [[{ text: m.t.qaytar, callback_data: 'qq:' + id }]] });
       else await almash(qarzMatn(m, q), qarzTugma(m, q));
+    } else if (amal === 'vk' && /^[so][01]-\d{1,12}-\d{1,12}$/.test(son)) {
+      const [y, u, s] = son.split('-').map((q, i) => i ? +q : q);
+      if (u > 0 && s > 0 && u <= 1e11 && s <= 1e11) { const j = await ayirYoz(m, env, odam, { yon: y[0] === 's' ? 'sotildi' : 'olindi', u, s, kun: +y[1] }, id, Date.now()); await almash(j.text, j.tugma); }
     } else if (amal === 'vo' || amal === 'vq') {
       // ayirboshlashning ikkala tomoni birga o'chadi va birga qaytadi
       const ids = [id + '-0', id + '-1'];
@@ -659,7 +680,7 @@ async function tugma(env, c, asos) {
 }
 
 // Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
-const BUYRUQ_V = '6';
+const BUYRUQ_V = '7';
 let buyruqOk;
 async function buyruqlar(env) {
   const b = m => ({ commands: Object.entries(m.buyruq).map(([command, description]) => ({ command, description })) });
@@ -697,7 +718,7 @@ async function sozla(env, asos) {
 const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki, '*/10 6 * * MON': haftalik };
 export default {
   async scheduled(c, env) { if (env.BOT_TOKEN) await (JADVAL[c.cron] || (c.cron.startsWith('*/10 6 ') ? haftalik : eslat))(env); },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url), asos = u.origin;
     try {
       if (u.pathname === '/sozla') return await sozla(env, asos);
@@ -711,7 +732,7 @@ export default {
         await buyruqTekshir(env);
         return json({});
       }
-      if (u.pathname.startsWith('/api/')) return await api(req, env, u.pathname);
+      if (u.pathname.startsWith('/api/')) return await api(req, env, u.pathname, p => ctx.waitUntil(p));
       return env.ASSETS.fetch(req);
     } catch (e) {
       if (e instanceof Xato) return json({ xato: e.message }, e.status);

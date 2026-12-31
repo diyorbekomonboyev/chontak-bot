@@ -202,10 +202,25 @@ function ayirbosh(matn, til) {
     const [u, bo, ox] = usd[0], almash = fel.some(t => /^(almash|ayir|обмен|помен)/.test(t));
     // "1 260 000 ni 100 dollarga almashtirdim" - dollar olingan
     const olindi = almash ? /ga$/.test(tok[ox - 1]) || tok[bo - 1] === 'на' : fel.some(t => OLISH.test(t));
-    if (!som.length) return olindi && !fel.includes('sotib') && L === UZ && !almash ? null : { xato: 'som' };
+    if (!som.length) return olindi && !fel.includes('sotib') && L === UZ && !almash ? null : { xato: 'som', yon: olindi ? 'olindi' : 'sotildi', u, kun: L.kecha.some(x => qoldi.includes(x)) ? 1 : 0 };
     const n = som[0][0], togri = k => k >= 8000 && k <= 25000, s = togri(n / (u / 100)) ? n : togri(n) ? Math.round(n * u / 100) : 0;
     if (!(u > 0 && s > 0) || s > ENG_KATTA) return { xato: 'kurs' };
     return { yon: olindi ? 'olindi' : 'sotildi', u, s, kun: L.kecha.some(x => qoldi.includes(x)) ? 1 : 0 };
+  } finally { L = UZ; }
+}
+// --- kurs so'rovi: "kurs", "dollar necha so'm", "100 dollar necha so'm bo'ladi", "сколько сум 100 долларов" ---
+const KS_SAVOL = /^(necha|nechi|nechchi|nechpul|qancha|qanchadan|qanchaga|сколько|сумах)$/, KS_KURS = /^(kurs(i|ini|lari)?|курс[ауы]?)$/;
+const KS_SOZ = /^(som(da|ga|dan)?|pul|puli|boladi|bolyapti|boldi|turadi|turibdi|bugun|bugungi|hozir|hozirgi|markaziy|bank|qanaqa|qanday|bu|korsat|ayt|стоит|будет|это|сейчас|сегодня|сегодняшний|какой|покажи|в|к|на|цб|сум(а|ов|ы)?)$/;
+/** null - kurs so'ralmagan; {} - kursning o'zi; {u: sent} yoki {s: so'm} - aylantirish */
+function kursSorov(matn, til) {
+  L = ruschami(matn, til) || /^\s*(курс|доллар|сколько)/i.test(matn) ? RU : UZ;
+  try {
+    const tok = oddiylar(L.tozala(dollarla(matn)).replace(KARTA, ' ')), ham = summalar(tok), ichida = i => ham.some(h => i >= h[1] && i < h[2]);
+    const qoldi = tok.filter((t, i) => /\p{L}|\d|\$/u.test(t) && !ichida(i)), dollar = qoldi.some(t => DOLLAR.test(t)), savol = qoldi.some(t => KS_SAVOL.test(t)), kurs = qoldi.some(t => KS_KURS.test(t));
+    if (ham.length > 1 || !qoldi.every(t => KS_SAVOL.test(t) || KS_KURS.test(t) || KS_SOZ.test(t) || DOLLAR.test(t))) return null;
+    if (!ham.length) return kurs || savol && dollar ? {} : null;
+    const [n, , , , p] = ham[0];
+    return !savol || n <= 0 || n > ENG_KATTA ? null : p ? { u: n } : dollar ? { s: n } : null;
   } finally { L = UZ; }
 }
 // Foydalanuvchi o'rgatgan so'zlar: {nok: 'bozor'}
@@ -216,6 +231,6 @@ function orgatilgan(m, tur, lugat) {
     if ((t === k || k.length > 2 && mos(t, k)) && KATEGORIYALAR[lugat[k]] && [tur, null].includes(KATEGORIYALAR[lugat[k]][1])) return lugat[k];
   return null;
 }
-return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan, tozala, oddiylar, ruschami, dollarla, ayirbosh };
+return { tahlil, KATEGORIYALAR, boshqa, asosiy, orgatilgan, tozala, oddiylar, ruschami, dollarla, ayirbosh, kursSorov };
 })();
 if (typeof module !== 'undefined') module.exports = Tahlil;

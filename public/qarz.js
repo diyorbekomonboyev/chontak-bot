@@ -53,7 +53,7 @@ let otkaz = false, band = false;
 document.addEventListener('submit', async e => {
   if (e.target !== $('f') || otkaz) return;
   const matn = $('matn').value.trim();
-  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|limit|лимит|har\s+oy|[ҳх]ар\s+ой|кажд(ый|ое|ого)|ежемесячно|дол[гж]|одолж|занял|взаймы|верн[уеё]/i.test(matn)
+  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|limit|лимит|har\s+oy|[ҳх]ар\s+ой|кажд(ый|ое|ого)|ежемесячно|дол[гж]|одолж|занял|взаймы|верн[уеё]|^\W*(dollar\S*\s+)?kurs|курс|nech|qancha|сколько|сумах/i.test(matn)
     && !(/\$|dol|usd|дол|бакс/i.test(matn) && /sot|oldim|almash|ayir|mayda|сот|олдим|алмаш|прод|куп|мен/i.test(matn))) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (!matn || band) return;

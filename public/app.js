@@ -74,6 +74,9 @@ function chiz() {
   // dollar so'mga qo'shilmaydi, alohida qatorda turadi
   const bu = (window.BOSHLANGICH_U || 0) + jami(h, 'kirim', 'usd') - jami(h, 'chiqim', 'usd');
   $('balansu').textContent = pul(bu, 'usd'); $('balansu').hidden = !bu && !h.some(v => v.p);
+  const kurs = bu && window.KURS?.k;                         // taxminiy jami, faqat ma'lumot uchun
+  $('jami').hidden = !kurs;
+  if (kurs) $('jami').textContent = `≈ ${pul((window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim') + Math.round(bu * kurs / 100))} ${TR('hammasi')} ($1 = ${pul(Math.round(kurs))})`;
   for (const [id, t] of [['kir', 'kirim'], ['chi', 'chiqim']]) {
     const s = jami(y, t), u = jami(y, t, 'usd');
     $(id).textContent = pul(s); $(id + 'u').textContent = pul(u, 'usd'); $(id + 'u').hidden = !u;

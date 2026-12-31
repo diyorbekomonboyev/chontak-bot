@@ -16,7 +16,7 @@ const ovoz = (id, n, file_id, duration = 3) => { const m = msg(id, n); m.message
 const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, message: { message_id: 1, chat: { id } } } });
 
 (async () => {
-  const stt = [];
+  const stt = [], kursHolat = [false, false]; let kursSoni = 0;
   const s = http.createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => {
     if (q.url.startsWith('/file/')) return r.end('AUDIO:' + q.url.split('/').pop());
     if (q.url === '/v1/speech-to-text') {
@@ -25,11 +25,12 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
       return r.end(JSON.stringify({ text: b.includes('AUDIO:jim') ? '' : b.includes('AUDIO:summasiz') ? 'Salom.' : "Obedga 35-ming so'm, taksiga 20 000 so'm berdim." }));
     }
     if (q.url.endsWith('/sendDocument')) { ch.push(['sendDocument', { text: '', b }]); return r.end('{"ok":true}'); }
+    if (q.url.startsWith('/kurs')) { kursSoni++; if (kursHolat[q.url === '/kurs' ? 0 : 1]) { r.statusCode = 503; return r.end('x'); } return r.end(q.url === '/kurs' ? '[{"Ccy":"USD","Nominal":"1","Rate":"12303.85","Diff":"2.19","Date":"31.12.2026"}]' : '{"date":"2026-12-31","usd":{"uzs":12218.46}}'); }
     const d = JSON.parse(b || '{}'), usul = q.url.split('/').pop();
     ch.push([usul, d]); r.end(JSON.stringify({ ok: true, result: usul === 'getFile' ? { file_path: 'voice/' + d.file_id } : { username: 'sinov_bot' } }));
   }); }).listen(TG);
   const papka = fs.mkdtempSync(path.join(os.tmpdir(), 'chontak-'));
-  const w = spawn('npx', ['wrangler', 'dev', '--test-scheduled', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit', '--var', 'ADMIN_ID:20'],
+  const w = spawn('npx', ['wrangler', 'dev', '--test-scheduled', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit', '--var', 'ADMIN_ID:20', '--var', `KURS_API:http://127.0.0.1:${TG}/kurs`, '--var', `KURS_API2:http://127.0.0.1:${TG}/kurs2`],
     { detached: true, env: { ...process.env, HTTPS_PROXY: '', HTTP_PROXY: '', https_proxy: '', http_proxy: '', WRANGLER_SEND_METRICS: 'false' } });
   let log = ''; w.stdout.on('data', x => log += x); w.stderr.on('data', x => log += x);
   let kod = 0;
@@ -65,7 +66,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     [, d] = await sor('men', 2); assert.equal(d.sozlama.ism, 'Aziza'); assert.equal(d.yozuvlar.find(x => x.id === 'tg5-0').k, 'sovga');
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);
     // hammasini o'chirish faqat o'ziniki
-    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz', boshlangich: 0, boshlangichU: 0 });
+    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); delete d.kurs; assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz', boshlangich: 0, boshlangichU: 0 });
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     // ovozli xabar
     await hook(ovoz(3, 20, 'yaxshi')); [, d] = await sor('men', 3);
@@ -216,15 +217,23 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id }, mess
     const eg = await import('./src/egasi.js'); assert.match(await eg.statistika({}, 77), /ADMIN_ID[\s\S]*\n77$/); assert.equal(await eg.statistika({ ADMIN_ID: 'x' }, 77).then(t => /Jami/.test(t)), false); assert.equal(await eg.aloqa({ aloqa: { yoq: 'yoq' } }, {}, null, 77, {}, 'salom', true), 'yoq');
     await hook(msg(22, 650, '/statistika')); assert.doesNotMatch(songi(22).text, /Jami odam|Telegram raqamingiz/); await hook(msg(20, 651, '/statistika')); assert.match(songi(20).text, /Jami odam: \d+[\s\S]*Qaytganlar: bir haftadan oldin kelgan \d+ odamdan \d+[\s\S]*taklifi bilan kelgan: 1 \(1 kishi/);
     await hook(msg(7, 660, '/dost')); assert.match(songi(7).text, /Пришло по вашей ссылке: 0/); assert.match(rk().caption, /зарплата/); assert.ok(rk().photo.endsWith('-ru.jpg')); await hook(msg(7, 661, '/aloqa')); await hook(msg(7, 662, '/shartlar')); assert.ok(tm().includes('til=ru')); await hook(bos(21, 'hammasi'));
+    // kurs: bir marta olinadi, Markaziy bank ishlamasa zaxira, ikkalasi ishlamasa oxirgisi
+    await hook(msg(32, 800, '/kurs')); assert.match(xb().text, /1 dollar = 12 304 so'm \(▲ 2\.19\)\nMarkaziy bank kursi, 31\.12\.2026/); const ks0 = kursSoni; await hook(msg(32, 801, "100 dollar necha so'm")); assert.match(xb().text, /\$100 ≈ 1 230 385 so'm/); await hook(msg(32, 802, "1 mln so'm necha dollar")); assert.match(xb().text, /≈ \$81\.28/); assert.equal(kursSoni, ks0); assert.equal((await Q(32)).yozuvlar.length, 0); assert.equal((await Q(32)).kurs.k, 12303.85);
+    const kEski = soat => d1(`UPDATE tizim SET qiymat=json_set(qiymat, '$.v', ${Date.now() - soat * 36e5}) WHERE kalit='kurs'`);
+    await kEski(4); kursHolat[0] = true; await hook(msg(32, 803, 'dollar kursi')); assert.match(xb().text, /12 218 so'm\nXalqaro bozor/);
+    await kEski(4); kursHolat[1] = true; await hook(msg(32, 804, 'kurs')); assert.match(xb().text, /12 218/); const ks1 = kursSoni; await hook(msg(32, 805, 'kurs')); assert.equal(kursSoni, ks1);
+    await kEski(200); await hook(msg(32, 806, 'kurs')); assert.match(xb().text, /ololmadim/); kursHolat[0] = kursHolat[1] = false;
+    await d1(`UPDATE tizim SET qiymat='{"k":12303.85,"f":2.19,"d":"2026-12-31","mb":1,"v":${Date.now()}}' WHERE kalit='kurs'`);
+    for (let i = 0; i < 2; i++) await hook(bos(32, 'vk:tg807:s0-10000-1230385')); assert.deepEqual((await Q(32)).yozuvlar.map(y => y.s).sort(), [10000, 1230385]); await hook(bos(32, 'vk:tg808:x0-1-1')); await hook(bos(32, 'vk:tg808:s0-0-5')); assert.equal((await Q(32)).yozuvlar.length, 2); await hook(msg(7, 809, 'курс доллара')); assert.match(xb().text, /Курс Центрального банка/);
     // dollar: so'mdan alohida hisob
     const BU = async id => { const d = await Q(id), j = p => d.yozuvlar.filter(y => y.p === p).reduce((a, y) => a + (y.t === 'kirim' ? y.s : -y.s), 0); return [d.boshlangich + j(''), d.boshlangichU + j('usd')]; };
     await hook(msg(30, 700, '/start')); await hook(bos(30, 'tl:uz')); await hook(msg(30, 701, '2 mln, 300 dollar')); assert.match(xb().text, /Balans: 2 000 000 so'm va \$300/); assert.deepEqual(await BU(30), [2000000, 30000]);
     await hook(msg(30, 702, 'telefon 100 dollar')); assert.ok(ch.slice(-4).some(x => /Chiqim: −\$100\nAloqa/.test(x[1].text))); await hook(msg(30, 703, 'obed 35 ming, netflix $9.99')); assert.deepEqual(await BU(30), [1965000, 19001]);
-    await hook(msg(30, 704, '/balans')); assert.match(xb().text, /1 965 000 so'm va \$190\.01/); await hook(msg(30, 705, 'balans 500 dollar')); assert.deepEqual(await BU(30), [1965000, 50000]); await hook(msg(30, 706, 'balans 3 mln')); assert.deepEqual(await BU(30), [3000000, 50000]);
+    await hook(msg(30, 704, '/balans')); assert.match(xb().text, /1 965 000 so'm va \$190\.01\n≈ Hammasi so'mda: 4 302 855 so'm\n\(1 dollar = 12 304/); await hook(msg(30, 705, 'balans 500 dollar')); assert.deepEqual(await BU(30), [1965000, 50000]); await hook(msg(30, 706, 'balans 3 mln')); assert.deepEqual(await BU(30), [3000000, 50000]);
     // ayirboshlash: ikkala hisob birga o'zgaradi, takror xabar va ikki marta bosish xavfsiz
     for (let i = 0; i < 2; i++) await hook(msg(30, 710, "100 dollar sotdim 1 260 000 so'mga")); assert.match(xb().text, /💱 \$100 sotildi\n−\$100, \+1 260 000 so'm\nKurs: 12 600/); assert.deepEqual(await BU(30), [4260000, 40000]);
     await hook(bos(31, 'vo:tg710')); assert.deepEqual(await BU(30), [4260000, 40000]); await hook(bos(30, 'vo:tg710')); await hook(bos(30, 'vo:tg710')); assert.deepEqual(await BU(30), [3000000, 50000]); await hook(bos(30, 'vq:tg710')); assert.deepEqual(await BU(30), [4260000, 40000]);
-    await hook(msg(30, 711, '100 dollar sotdim')); assert.match(xb().text, /Necha so'mga/); await hook(msg(30, 712, '100 dollar sotdim 5 mln')); assert.match(xb().text, /Kurs g'alati/); assert.deepEqual(await BU(30), [4260000, 40000]);
+    await hook(msg(30, 711, '100 dollar sotdim')); assert.match(xb().text, /Necha so'mga[\s\S]*1 230 385 so'm deb yozaymi/); assert.ok(tm().includes('vk:tg711:s0-10000-1230385')); await hook(msg(30, 712, '100 dollar sotdim 5 mln')); assert.match(xb().text, /Kurs g'alati/); assert.deepEqual(await BU(30), [4260000, 40000]);
     // qarz
     await hook(msg(30, 720, 'Olimga 200 dollar qarz berdim, ertagacha')); assert.match(xb().text, /Sizga qarz: Olim\n\$200\nMuddat/); assert.deepEqual(await BU(30), [4260000, 20000]);
     await hook(msg(30, 721, 'Olim 50 ming qaytardi')); assert.match(xb().text, /qarz dollarda: \$200/); await hook(msg(30, 722, 'Olim 50 dollar qaytardi')); assert.match(xb().text, /\$50\nQoldi: \$150/);
