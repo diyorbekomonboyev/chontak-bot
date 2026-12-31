@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;font:500 46px/1.35 Inter;color:#fff;background:#053221}
+#fon{position:absolute;inset:-200px;background:radial-gradient(60% 45% at 80% 15%,#138f5d,transparent),radial-gradient(60% 45% at 15% 85%,#0b6a45,transparent),#053221}
+.s{position:absolute;inset:0;padding:230px 80px 420px;display:flex;flex-direction:column;opacity:0}
+h1{font:800 116px/1.05 "Inter Display";letter-spacing:-3px;text-wrap:balance}h1 i,.big i{font-style:normal;color:#ffcf4a}
+.c{flex:1;display:flex;flex-direction:column;justify-content:center;gap:30px}
+.m,.b{padding:32px 44px;border-radius:46px;max-width:90%;font-size:50px;opacity:0}.m{align-self:flex-end;background:#8fecc0;color:#06281b;border-bottom-right-radius:10px}.b{align-self:flex-start;background:#0b1812;border-bottom-left-radius:10px}.k{width:100%;max-width:100%}
+.t{color:#b9d6c8}.yol{height:26px;border-radius:13px;background:#ffffff24;margin:26px 0 20px;overflow:hidden}.yol div{height:100%;width:0;border-radius:13px;background:#8fecc0}
+.mid{align-items:center;text-align:center}.big{font:800 170px/1 "Inter Display";letter-spacing:-5px;font-variant-numeric:tabular-nums}
+.w{display:flex;gap:9px;align-items:center;height:80px}.w i{width:10px;border-radius:5px;background:#06281b}
+svg text{font:700 58px Inter}.leg{display:grid;grid-template-columns:1fr 1fr;gap:22px 50px;width:100%;font-size:44px}.leg i{display:inline-block;width:28px;height:28px;border-radius:9px;margin-right:18px}
+#yol{position:absolute;left:80px;right:80px;top:130px;height:8px;border-radius:4px;background:#ffffff26}#yol div{height:100%;border-radius:4px;background:#ffcf4a}
+.logo{width:560px;border-radius:50%;box-shadow:0 40px 100px #0008}.tug{background:#ffcf4a;color:#06281b;font:800 58px Inter;padding:34px 56px;border-radius:40px}
+</style><div id="fon"></div><div id="yol"><div></div></div>
+<section class="s" id="s0"><h1>Oylik keldi.</h1><div class="c mid"><div class="big" id="pul"></div><div class="t" id="kun" style="font-size:64px;margin-top:30px"></div></div><h1 id="sav"><i>Qayerga ketdi?</i></h1></section>
+<section class="s" id="s1"><h1>Shunchaki <i>ayting</i></h1><div class="c"><div class="m"><div class="w" id="w"></div></div><div class="b">🎙 «Obed 35 ming, taksi&nbsp;20&nbsp;ming»</div><div class="b">🔴 Ovqat: −35 000 so'm<br>🔴 Transport: −20 000 so'm</div></div></section>
+<section class="s" id="s2"><h1>Pul nimaga <i>ketganini ko'ring</i></h1><div class="c mid"><svg width="640" height="640" viewBox="0 0 640 640" id="d"></svg><div class="leg" id="leg"></div></div></section>
+<section class="s" id="s3"><h1>Qarzni <i>o'zi eslatadi</i></h1><div class="c"><div class="m">Olimga 500 ming qarz berdim, 15‑yanvargacha</div><div class="b">🤝 Sizga qarz: Olim, 500&nbsp;000&nbsp;so'm</div><div class="b">🔔 Ertaga: Olim sizga 500&nbsp;000&nbsp;so'm qaytaradi</div></div></section>
+<section class="s" id="s4"><h1>Limitdan <i>ogohlantiradi</i></h1><div class="c"><div class="m">ovqatga limit 1 mln</div><div class="b k">⚠️ Ovqat: <b id="lim"></b> / 1&nbsp;000&nbsp;000<div class="yol"><div id="ly"></div></div><span class="t">Limit tugab qolyapti</span></div></div></section>
+<section class="s" id="s5"><div class="c mid" style="gap:56px"><img class="logo" id="logo"><h1>Bepul <i>boshlang</i></h1><div class="tug">@chontak_hisob_bot</div><div class="t" style="font-size:52px">Telegram'da oching</div></div></section>
+<script>
+const $=i=>document.getElementById(i),E=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3),son=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g,' ');
+const V=[[0,4.6],[4.6,9.6],[9.6,13.6],[13.6,18],[18,21.6],[21.6,25.6]],D=[['Ovqat',38,'#338ced'],['Uy',27,'#e7683a'],['Transport',20,'#1fa97a'],['Boshqa',15,'#c98500']];
+window.JAMI=25.6;
+$('w').innerHTML=Array.from({length:26},()=>'<i></i>').join('');$('leg').innerHTML=D.map(x=>`<div><i style="background:${x[2]}"></i>${x[0]}: ${x[1]}%</div>`).join('');
+const pop=(e,p)=>{e.style.opacity=Math.min(1,Math.max(0,p*4));e.style.transform=`translateY(${(1-E(p*2.5))*60}px) scale(${.92+.08*E(p*2.5)})`};
+window.kadr=t=>{$('fon').style.transform=`translate(${Math.sin(t*.5)*60}px,${Math.cos(t*.4)*60}px)`;$('yol').firstChild.style.width=100*t/JAMI+'%';
+V.forEach(([a,b],i)=>{const s=$('s'+i),l=t-a,q=b-t;s.style.opacity=l<0||q<=0?0:Math.min(1,(i?l:1)*5,i==5?1:q*6);s.style.transform=`translateY(${i?(1-E(l*2.5))*50:0}px)`;
+ if(l<0||q<=0)return;s.querySelectorAll('.m,.b').forEach((e,j)=>pop(e,l-[[0],[.4,2,2.9],[0],[.4,1.5,2.5],[.4,1.1]][i][j]));
+ if(i==0){const f=E((l-.7)/2.3),n=6000000*(1-f*.985);$('pul').textContent=son(Math.round(n/10000)*10000);$('pul').style.color=f>.7?'#ff8f7a':'#fff';$('kun').textContent=l<.7?'1-kun':l<1.6?'2-kun':'3-kun';pop($('sav'),l-2.7)}
+ if(i==1)[...$('w').children].forEach((e,j)=>{e.style.height=(l<2.2?14+58*Math.abs(Math.sin(j*1.7+l*7)*Math.sin(j*.6+l*3)):14+50*Math.abs(Math.sin(j*1.7)*Math.sin(j*.6)))+'px'});
+ if(i==2){const g=E((l-.2)/1.3);let o=0;$('d').innerHTML=D.map(x=>{const C=2*Math.PI*230,L=x[1]/100*C*g,r=`<circle cx="320" cy="320" r="230" fill="none" stroke="${x[2]}" stroke-width="110" stroke-dasharray="${Math.max(0,L-8)} ${C}" stroke-dashoffset="${-o}" transform="rotate(-90 320 320)"/>`;o+=L;return r}).join('')+`<text x="320" y="312" text-anchor="middle" fill="#b9d6c8" style="font-size:38px">Chiqim</text><text x="320" y="372" text-anchor="middle" fill="#fff" style="font-size:52px">${son(Math.round(3200000*g/10000)*10000)}</text>`;$('leg').style.opacity=E((l-1)*2)}
+ if(i==4){const g=E((l-1.4)/1.3);$('lim').textContent=son(Math.round(820*g)*1000);$('ly').style.width=82*g+'%';$('ly').style.background=g>.8?'#ffcf4a':'#8fecc0'}
+ if(i==5){$('logo').style.transform=`scale(${.7+.3*E(l*2)})`;document.querySelector('.tug').style.transform=`scale(${1+.03*Math.sin(l*5)})`}
+})};
+</script>
