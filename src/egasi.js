@@ -1,7 +1,7 @@
 // Bot egasi uchun statistika, do'st taklif qilish va egasiga savol yuborish.
 import { M, kun } from './til.js';
 export const ALOQA_KUNIGA = 5;
-const egaId = env => { const n = Number(String(env.ADMIN_ID ?? '').trim()); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
+export const egaId = env => { const n = Number(String(env.ADMIN_ID ?? '').trim()); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
 const son = n => String(n ?? 0).replace(/\B(?=(\d{3})+$)/g, ' ');
 
 /** Faqat sonlar: hech kimning yozuvi, summasi yoki ismi ko'rsatilmaydi. null - so'ragan odam egasi emas */

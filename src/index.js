@@ -7,6 +7,7 @@ import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
 import { statistika, dostHavola, dostKeldi, manbaYoz, aloqa, aloqaSor } from './egasi.js';
 import { kursOl, kursMatn, somda, tongMatn, boshqaKurs } from './kurs.js';
+import { kanalUla, postKorsat, postTugma, kanalNomi } from './kanal.js';
 import { YIGINDI, balansOl, pulYoz } from './hisob.js';
 import { kursXabarTahlil, maqsadGap, maqsadlar, maqsadQator, maqsadRoyxat, maqsadTugma, summaTugma, muddatTugma, maqsadQosh, gNom } from './maqsad.js';
 import { azolar, hammaga, azoXarita, oilaMatn, oilaChaqir, oilaTaklif, oilaQoshil, oilaChiq, balansQosh, ulushga } from './oila.js';
@@ -640,6 +641,8 @@ async function xabar(xom, x, asos) {
     return yoz(j.text, j.tugma && { reply_markup: j.tugma });
   }
   if (b === '/shartlar') return yoz(m.shart.matn, { reply_markup: { inline_keyboard: [[{ text: m.shart.och, web_app: { url: `${asos}/shartlar?til=${m.kod}` } }]] } });
+  if (b === '/kanal') { const t = await kanalUla(env, tg, kim, matn); if (t) return yoz(t, { link_preview_options: { is_disabled: true } }); }
+  if (b === '/post' && await postKorsat(env, tg, kim, matn, asos)) return;
   if (b === '/statistika') { const t = await statistika(env, kim); if (t) return yoz(t); }
   if (!x.voice) {
     const savol = b === '/aloqa' ? matn.replace(/^\S+\s*/, '') : matn;
@@ -648,7 +651,7 @@ async function xabar(xom, x, asos) {
     if (j) return yoz(j);
   }
   if (b === '/excel') return excelYubor(m, env, odam, kim);
-  if (b && !['/balans', '/limit', '/maqsad'].includes(b)) return yoz(m.yordam, ochish);
+  if (b && !['/balans', '/limit', '/maqsad'].includes(b)) { const k = await kanalNomi(env); return yoz(m.yordam + (k ? `\n\n📢 ${m.kanalimiz}: @${k}` : ''), ochish); }
   const rj = await rejaGap(m, env, odam, matn.slice(0, 1000), pref, x.date * 1000);
   if (rj?.takror) return;
   if (rj) { await kutma(env, kim); return yoz(rj.text, rj.tugma && { reply_markup: rj.tugma }); }
@@ -723,7 +726,8 @@ async function tugma(xom, c, asos) {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO hafta(odam, y) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET y=?2').bind(kim, e).run();
       await tg(env, 'sendMessage', { chat_id: x.chat.id, text: e ? m.hafta.bor : m.hafta.yoq, reply_markup: haftaTugma(m, e) });
-    } else if (amal === 'tn') {
+    } else if (amal === 'pj' || amal === 'po') javob = await postTugma(env, tg, kim, x, amal, xid, asos) || '';
+    else if (amal === 'tn') {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO hafta(odam, kn) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET kn=?2').bind(kim, e).run();
       await tg(env, 'sendMessage', { chat_id: x.chat.id, text: e ? m.tong.yondi : m.tong.ochdi, reply_markup: { inline_keyboard: [[{ text: e ? m.tong.och : m.tong.yoq, callback_data: `tn:${e ? 0 : 1}` }]] } });

@@ -16,7 +16,7 @@ const ovoz = (id, n, file_id, duration = 3) => { const m = msg(id, n); m.message
 const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_name: 'S' }, message: { message_id: 1, chat: { id } } } });
 
 (async () => {
-  const stt = [], kursHolat = [false, false]; let kursSoni = 0;
+  const stt = [], kursHolat = [false, false]; let kursSoni = 0, kAdmin = false;
   const s = http.createServer((q, r) => { let b = ''; q.on('data', x => b += x).on('end', () => {
     if (q.url.startsWith('/file/')) return r.end('AUDIO:' + q.url.split('/').pop());
     if (q.url === '/v1/speech-to-text') {
@@ -29,7 +29,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     if (/^\/kurs\/(EUR|RUB)\//.test(q.url)) return r.end(JSON.stringify([/EUR/.test(q.url) ? { Ccy: 'EUR', Nominal: '1', Rate: '14450.60', Diff: '-20.4', Date: '01.01.2027' } : { Ccy: 'RUB', Nominal: '1', Rate: '156.48', Diff: '0.35', Date: '01.01.2027' }]));
     if (q.url.startsWith('/kurs')) { kursSoni++; if (kursHolat[q.url === '/kurs/USD/' ? 0 : 1]) { r.statusCode = 503; return r.end('x'); } return r.end(q.url === '/kurs/USD/' ? '[{"Ccy":"USD","Nominal":"1","Rate":"12303.85","Diff":"2.19","Date":"31.12.2026"}]' : '{"date":"2026-12-31","usd":{"uzs":12218.46}}'); }
     const d = JSON.parse(b || '{}'), usul = q.url.split('/').pop();
-    ch.push([usul, d]); r.end(JSON.stringify({ ok: true, result: usul === 'getFile' ? { file_path: 'voice/' + d.file_id } : { username: 'sinov_bot' } }));
+    ch.push([usul, d]); r.end(JSON.stringify({ ok: true, result: usul === 'getChat' ? (d.chat_id === '@sinov_kanal' ? { id: -100, type: 'channel', username: 'sinov_kanal' } : { id: 5, type: 'private' }) : usul === 'getChatMember' ? { status: d.user_id === 20 || kAdmin && d.user_id === 123 ? 'administrator' : 'left', can_post_messages: true } : usul === 'copyMessage' ? { message_id: 7 } : usul === 'getFile' ? { file_path: 'voice/' + d.file_id } : { username: 'sinov_bot' } }));
   }); }).listen(TG);
   const papka = fs.mkdtempSync(path.join(os.tmpdir(), 'chontak-'));
   const w = spawn('npx', ['wrangler', 'dev', '--test-scheduled', '--port', PORT, '--persist-to', papka, '--var', 'BOT_TOKEN:' + TOKEN, '--var', `TELEGRAM_API:http://127.0.0.1:${TG}`, '--var', `OVOZ_API:http://127.0.0.1:${TG}`, '--var', 'ELEVENLABS_API_KEY:kalit', '--var', 'ADMIN_ID:20', '--var', `KURS_API:http://127.0.0.1:${TG}/kurs/USD/`, '--var', `KURS_API2:http://127.0.0.1:${TG}/kurs2`],
@@ -310,6 +310,15 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     // qayerdan kelgan: faqat yangi odam va faqat ro'yxatdagi manba
     await hook(msg(80, 1200, '/start instagram')); await hook(msg(80, 1201, 'obed 5 ming')); await hook(msg(81, 1202, '/start instagram')); await hook(msg(82, 1203, '/start kanal')); await hook(msg(82, 1204, '/start instagram')); await hook(msg(83, 1205, '/start toString')); await hook(msg(71, 1206, '/start instagram'));
     await hook(msg(20, 1207, '/statistika')); assert.match(songi(20).text, /Qayerdan kelgan\n• Instagram: 2, yozuv qilgan: 1\n• Telegram kanal: 1, yozuv qilgan: 0$/);
+    // kanal: faqat egasi, faqat tugma bosilganda, ikki marta bosilsa bir marta
+    const kp = () => ch.filter(x => x[0] === 'copyMessage'), pb = (id, data, n) => { const u = bos(id, data); u.callback_query.message.message_id = n; return hook(u); };
+    await hook(msg(22, 1300, '/kanal @sinov_kanal')); assert.doesNotMatch(songi(22).text, /admin/i); await hook(msg(22, 1301, '/post')); await pb(22, 'pj:0', 1); assert.equal(kp().length, 0);
+    await hook(msg(20, 1302, '/post')); assert.match(songi(20).text, /Kanalni ulash/); await hook(msg(20, 1303, '/kanal @sinov_kanal')); assert.match(songi(20).text, /admin emas/); await hook(msg(20, 1304, '/kanal @boshqa')); assert.match(songi(20).text, /topolmadim/);
+    kAdmin = true; await hook(msg(20, 1305, '/kanal https://t.me/sinov_kanal')); assert.match(songi(20).text, /ulandi/); await hook(msg(20, 1306, '/post')); assert.ok(rk().photo.endsWith('/post-2.jpg')); assert.equal(kp().length, 0); assert.equal((await fetch(rk().photo)).status, 200);
+    await Promise.all([pb(20, 'pj:0', 50), pb(20, 'pj:0', 50)]); assert.equal(kp().length, 1); assert.deepEqual([kp()[0][1].chat_id, kp()[0][1].message_id], [-100, 50]); assert.ok(ch.some(x => /t\.me\/sinov_kanal\/7/.test(x[1].text)));
+    await hook(msg(20, 1307, '/post')); assert.match(songi(20).text, /mayda xarajatlar/); await pb(20, 'po:1', 51); assert.ok(rk().photo.endsWith('/post-3.jpg')); await hook(msg(20, 1308, "/post O'zimning gapim")); assert.equal(songi(20).text, "O'zimning gapim"); await pb(20, 'pj:x', 52); assert.equal(kp().length, 2);
+    await hook(msg(22, 1309, '/yordam')); assert.match(songi(22).text, /@sinov_kanal/);
+    const kn = await import('./src/kanal.js'); for (const p of kn.POSTLAR) assert.ok(p.t.length <= (p.rasm ? 1024 : 4096));
     // ertalabki kurs
     const TONG = '2-57/5 4 * * *', kun1 = (d, f) => d1(`UPDATE tizim SET qiymat='{"k":12303.85,"f":${f},"d":"${d}","mb":1,"v":${Date.now()}}' WHERE kalit='kurs'`), tong = async () => { const r = []; for (;;) { const x = await cron(TONG); if (!x.length) return r; r.push(...x); } };
     await kun1('2027-01-01', 85.4); e = await tong(); assert.equal(new Set(e.map(x => x.chat_id)).size, e.length); const tx = id => e.find(x => x.chat_id === id)?.text;
