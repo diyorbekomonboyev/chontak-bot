@@ -18,7 +18,7 @@ Token hech qachon repozitoriyga yozilmaydi.
 
 - `src/index.js`: server (bot, API, D1 baza)
 - `src/qarz.js`: qarz haqidagi gapni tushunadi (kim, qancha, qachongacha); eslatma har kuni ertalab cron orqali ketadi
-- `src/egasi.js`: egasi uchun statistika (faqat sonlar), do'st taklifi, savol-javob
+- `src/egasi.js`: egasi uchun statistika (faqat sonlar), kimlar qo'shilgani (/odamlar: ism va username), do'st taklifi, savol-javob
 - `src/maqsad.js`: maqsad uchun yig'ish va kurs xabari
 - `src/oila.js`: oilaviy umumiy hisob, har kimning ulushi
 - `src/kurs.js`: Markaziy bank kursi, ertalabki kurs xabari

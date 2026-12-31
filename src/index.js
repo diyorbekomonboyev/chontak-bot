@@ -5,7 +5,7 @@ import { limitTahlil, takrorTahlil, oyKuni, keyingiOy } from './reja.js';
 import { excel } from './excel.js';
 import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
-import { statistika, dostHavola, dostKeldi, manbaYoz, aloqa, aloqaSor } from './egasi.js';
+import { statistika, odamlar, tanish, kimlarAytildi, dostHavola, dostKeldi, manbaYoz, aloqa, aloqaSor } from './egasi.js';
 import { kursOl, kursMatn, somda, tongMatn, boshqaKurs } from './kurs.js';
 import { kanalUla, postKorsat, postTugma, kanalNomi } from './kanal.js';
 import { YIGINDI, balansOl, pulYoz } from './hisob.js';
@@ -21,7 +21,7 @@ class Xato extends Error { constructor(status, m) { super(m); this.status = stat
 
 // --- baza ---
 // Jadvallar o'zgarsa SXEMA oshiriladi. D1 bepul tarifida bir ishga tushishda 50 ta so'rov, shuning uchun har safar yaratmaymiz.
-const SXEMA = '6';
+const SXEMA = '7';
 let tayyor;
 const baza = env => tayyor ??= (async () => {
   const bor = await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='sxema'").first().catch(() => null);
@@ -80,6 +80,8 @@ const jadvallar = env => [
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS oila(odam INTEGER PRIMARY KEY, hisob INTEGER NOT NULL, ism TEXT NOT NULL, v INTEGER NOT NULL)`),
   env.DB.prepare(`CREATE INDEX IF NOT EXISTS oila_h ON oila(hisob)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS oilakod(kod TEXT PRIMARY KEY, hisob INTEGER NOT NULL, ism TEXT NOT NULL, v INTEGER NOT NULL)`),
+  // kimlar: qo'shilganlarning Telegram'dagi ismi va username'i, egasiga /odamlar uchun (src/egasi.js, tanish)
+  env.DB.prepare(`CREATE TABLE IF NOT EXISTS kimlar(odam INTEGER PRIMARY KEY, ism TEXT NOT NULL, u TEXT NOT NULL)`),
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS tizim(kalit TEXT PRIMARY KEY, qiymat TEXT NOT NULL)`),
 ];
 const royxatga = (env, id) => env.DB.prepare('INSERT OR IGNORE INTO odam(id, qoshildi) VALUES(?, ?)').bind(id, kun()).run();
@@ -618,6 +620,7 @@ async function xabar(xom, x, asos) {
     await yoz(`🎙 «${matn.slice(0, 1000)}»`);
   }
   if (!matn) return yoz(m.matnKerak);
+  await tanish(env, tg, x.from, m, b === '/start' || b === '/til').catch(e => console.error('tanish', e.message));
   if (b === '/start' && yangiOdam) { await dostKeldi(env, tg, kim, matn); await manbaYoz(env, kim, matn); }
   const taklif = b === '/start' && await oilaTaklif(m, env, kim, matn);
   if (taklif) return yoz(taklif.text, taklif.tugma && { reply_markup: taklif.tugma });
@@ -643,6 +646,7 @@ async function xabar(xom, x, asos) {
   if (b === '/shartlar') return yoz(m.shart.matn, { reply_markup: { inline_keyboard: [[{ text: m.shart.och, web_app: { url: `${asos}/shartlar?til=${m.kod}` } }]] } });
   if (b === '/kanal') { const t = await kanalUla(env, tg, kim, matn); if (t) { await yoz(t, { link_preview_options: { is_disabled: true } }); if (t.includes('ulandi!')) await postKorsat(env, tg, kim, '/post', asos); return; } }
   if (b === '/post' && await postKorsat(env, tg, kim, matn, asos)) return;
+  if (b === '/odamlar') { const t = await odamlar(env, kim); if (t) return yoz(t); }
   if (b === '/statistika') { const t = await statistika(env, kim); if (t) return yoz(t); }
   if (!x.voice) {
     const savol = b === '/aloqa' ? matn.replace(/^\S+\s*/, '') : matn;
@@ -699,7 +703,7 @@ async function tugma(xom, c, asos) {
       if (kim !== odam) { const u = await oilaChiq(env, odam, kim); if (u) await hammaga(env, tg, odam, m => ({ text: m.oila.chiqdi(ismi) + (u.q ? '\n' + m.oila.olibKetdi(pulYoz(m, u)) : '') })); }
       for (const a of azo) await oilaChiq(env, kim, a.odam);   // birlashtirgan puli o'ziga qaytadi
       await env.DB.batch([env.DB.prepare('DELETE FROM yozuv WHERE odam=?').bind(kim), env.DB.prepare('DELETE FROM odam WHERE id=?').bind(kim), env.DB.prepare('DELETE FROM taklif WHERE kim=?').bind(kim), ...['oila', 'oilakod'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE hisob=?`).bind(kim)),
-        ...['dost', 'taklif', 'aloqa', 'ovoz', 'qarz', 'qtolov', 'til', 'holat', 'chegara', 'takror', 'hafta', 'maqsad', 'mqosh', 'kxabar'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(kim))]);
+        ...['dost', 'taklif', 'aloqa', 'ovoz', 'qarz', 'qtolov', 'til', 'holat', 'chegara', 'takror', 'hafta', 'maqsad', 'mqosh', 'kxabar', 'kimlar'].map(j => env.DB.prepare(`DELETE FROM ${j} WHERE odam=?`).bind(kim))]);
       await almash(m.hammasiOchdi);
       await Promise.all(azo.map(a => tg(env, 'sendMessage', { chat_id: a.odam, text: (M[a.til] || M.uz).oila.yopildi })));
     } else if (amal === 'yoq') await almash(m.ochmadi);
@@ -710,6 +714,7 @@ async function tugma(xom, c, asos) {
       else {
         await balansKut(env, kim);
         await tg(env, 'sendMessage', { chat_id: x.chat.id, text: `${m.salom(c.from.first_name)}\n\n${m.balansSor}\n\n${m.shart.rozi}`, reply_markup: keyinTugma(m) });
+        await kimlarAytildi(env, kim);
       }
     } else if (amal === 'bk') {
       await balansKut(env, kim);
@@ -911,7 +916,10 @@ export default {
         await baza(env);
         const up = await req.json();
         if (up.message) await xabar(env, up.message, asos);
-        else if (up.callback_query) await tugma(env, up.callback_query, asos);
+        else if (up.callback_query) {
+          const f = up.callback_query.from; await tugma(env, up.callback_query, asos);
+          if (/^b[ts]$/.test(up.callback_query.data)) await tanish(env, tg, f, M.uz, false, true).catch(e => console.error('tanish', e.message));
+        }
         await buyruqTekshir(env);
         return json({});
       }
