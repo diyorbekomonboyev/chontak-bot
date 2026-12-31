@@ -90,13 +90,20 @@ function chiz() {
   const kor = y.filter(v => !q || (v.i + ' ' + nomi(v.k)).toLowerCase().includes(q));
   $('royxat').innerHTML = kunlar(kor) || (y.length ? '<p style="padding-top:16px">' + TR('Mos yozuv topilmadi.') + '</p>' : '');
 }
+/** Oy yakuni rasmi uchun: sarflar ulushi. Qarz va ayirboshlash sarf emas */
+window.oyMalumot = o => {
+  const h = hammasi().filter(v => v.t === 'chiqim' && !['qarz', 'valyuta'].includes(v.k)), f = (x, p) => h.filter(v => v.d.startsWith(x) && (v.p || '') === p), y = f(o, '').length || !f(o, 'usd').length ? '' : 'usd', s = f(o, y), g = {}, j = r => r.reduce((a, v) => a + v.s, 0);
+  for (const v of s) g[v.k] = (g[v.k] || 0) + v.s;
+  return { tayyor, soni: s.length, jami: j(s), avval: j(f(oySur(o, -1), y)), nom: `${OY[+o.slice(5) - 1]} ${o.slice(0, 4)}`, kat: Object.entries(g).sort((a, b) => b[1] - a[1]).map(([k, s]) => ({ nom: nomi(k), s, rang: RANG[k]?.slice(4, -1) || '--qol' })), pul: n => pul(n, y), tugamagan: o >= kunOldin(0).slice(0, 7) };
+};
+window.hozirgiOy = () => oy;
 const OY_RU = 'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
 const kunNomi = d => TIL === 'ru' ? `${+d.slice(8)} ${OY_RU[+d.slice(5, 7) - 1]}` : `${+d.slice(8)}-${OY[+d.slice(5, 7) - 1].toLowerCase()}`;
 function kunlar(y) {
   const bugun = kunOldin(0), kecha = kunOldin(1), g = {};
   for (const v of [...y].sort((a, b) => b.d.localeCompare(a.d) || b.v - a.v)) (g[v.d] ??= []).push(v);
   return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? TR('Bugun') : d === kecha ? TR('Kecha') : kunNomi(d)}</h3><div class="guruh">` +
-    r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s, v.p)}</b><small>${esc(nomi(v.k))}</small></button>`).join('') + '</div>').join('');
+    r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s, v.p)}</b><small>${esc(nomi(v.k))}${window.OILA?.[v.a || 0] ? ' · ' + esc(OILA[v.a || 0]) : ''}</small></button>`).join('') + '</div>').join('');
 }
 const foiz = (s, j) => { const f = s / j * 100; return f < 1 ? TR('1% dan kam') : f > 99 && f < 100 ? '99%' : Math.round(f) + '%'; };
 function hisobot(y, k, c) {
@@ -123,7 +130,7 @@ function hisobot(y, k, c) {
     const x = tan && tan.t === 'chiqim' ? tan : null;
     doira = `<div class="doira ${x ? 'tan' : ''}"><svg viewBox="0 0 100 100" role="img" aria-label="${TR("Xarajatlar ulushi, pastdagi ro'yxatda raqamlari bor")}">${yoy}</svg><div class="orta">${x ? `${esc(nomi(x.k))}<b>${pul(x.s, valyuta)}</b>${foiz(x.s, c)}` : `${TR('Jami chiqim')}<b>${pul(c, valyuta)}</b>`}</div></div>`;
   }
-  return doira + (tan ? `<h3>${esc(nomi(tan.k))}: ${TR('yozuvlari')}</h3><button id="hamma">${TR("Hammasini ko'rsatish")}</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
+  return doira + (window.rasmSorov && !tan && c ? `<button id="yakunt" class="keng">${TR('Oy rasmini yasash')}</button>` : '') + (tan ? `<h3>${esc(nomi(tan.k))}: ${TR('yozuvlari')}</h3><button id="hamma">${TR("Hammasini ko'rsatish")}</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
     royxat('chiqim', TR('Nimaga ketdi'), c) + royxat('kirim', TR('Qayerdan keldi'), k);
 }
 function bolimga() {
@@ -286,6 +293,7 @@ const ochYozuv = e => { const b = e.target.closest('.yoz'), v = b && hammasi().f
 $('royxat').onclick = ochYozuv;
 $('hisobot').onclick = e => {
   const b = e.target.closest('[data-k]');
+  if (e.target.id === 'yakunt') return window.yakunOch(oy);
   if (e.target.dataset.val !== undefined) { valyuta = e.target.dataset.val; tanlangan = null; }
   else if (e.target.id === 'hamma') tanlangan = null;
   else if (b?.dataset.k) tanlangan = tanlangan === b.dataset.k ? null : b.dataset.k;

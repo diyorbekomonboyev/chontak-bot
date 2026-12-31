@@ -10,6 +10,8 @@ export const kun = (oldin = 0) => new Date(Date.now() + 5 * 3600e3 - oldin * 864
 const sana = d => d.split('-').reverse().join('.');
 const kunlar = n => n % 10 === 1 && n % 100 !== 11 ? 'день' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'дня' : 'дней';
 
+const OY_UZ = 'Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noyabr Dekabr'.split(' '), OY_RU = 'январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь'.split(' ');
+
 const uz = {
   kod: 'uz', va: 'va', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + " so'm", nomi: k => Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa',
   yordam: `Menga oddiy qilib yozing, o'zim hisoblab boraman:
@@ -39,6 +41,9 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /balans – hozirgi pulingiz
 /kurs – dollar kursi
 /hafta – haftalik xulosa
+/yakun – oy yakuni va rasmi
+/maqsad – maqsad uchun pul yig'ish
+/oila – oilaviy umumiy hisob
 /limit – oylik limitlar
 /takror – har oygi to'lovlar
 /qarz – qarzlar ro'yxati
@@ -55,9 +60,33 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   balansSor: "💰 Hozir qancha pulingiz bor? Naqd va kartadagisini qo'shib yozing, masalan: 2 mln",
   balansBir: b => `Hisobingizda ${b} ko'rinyapti, lekin boshida qancha pulingiz borligini bilmayman.`,
   balansKichik: n => `${n} so'mmi yoki ${n} mingmi? Aniq qilib yozing, masalan: ${n || 500} ming`,
-  maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln" },
+  maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln", 35: "💡 Biror narsaga pul yig'yapsizmi? Shunday yozing: telefon uchun 5 mln yig'moqchiman", 45: '💡 Oilangiz bilan bitta hisobga yozsangiz ham bo\'ladi: /oila' },
   kurs: { bir: '1 dollar', mb: 'Markaziy bank kursi', zaxira: "Xalqaro bozor kursi (Markaziy bank hozir javob bermadi)", farq: "Bank va ayirboshlash shoxobchalarida biroz farq qiladi.", jami: "Hammasi so'mda", yoq: "Kursni hozir ololmadim. Birozdan keyin qayta urinib ko'ring." },
   ayir: { taklif: (k, s) => `Yoki bugungi kurs (${k}) bo'yicha ${s} deb yozaymi?`, sotildi: u => `${u} sotildi`, olindi: u => `${u} sotib olindi`, kurs: 'Kurs', som: "Necha so'mga ekanini ham yozing, shunda ikkala hisobingiz to'g'ri chiqadi. Masalan: 100 dollar sotdim 1 260 000 so'mga", xatoKurs: "Kurs g'alati chiqdi, hech narsa yozmadim. Summani tekshirib qayta yozing. Masalan: 100 dollar sotdim 1 260 000 so'mga" },
+  maqsad: {
+    sar: '🎯 Maqsadlar', nomsiz: "Jamg'arma", qoldi: s => `${s} qoldi`, toldi: "100%, yig'ib bo'ldingiz! 🎉", muddat: d => `Muddat: ${d}`, oyiga: s => `oyiga ${s} qo'ying`, qosh: "➕ Pul qo'yish", ol: '➖ Pul olish', yop: '✅ Yopish', shundan: "Shundan yig'ilgani",
+    yoq: "🎯 Hali maqsad yo'q.\n\nNima uchun pul yig'moqchisiz? Shunday yozing:\n• telefon uchun 5 mln yig'moqchiman\n• mashinaga 10 000 dollar yig'moqchiman, 1-iyungacha\n\nQancha qolganini va oyiga qancha qo'yish kerakligini aytib turaman.",
+    izoh: "Pul qo'yish: telefonga 200 ming qo'ydim", qoyildi: "🎯 Maqsad qo'yildi", muddatSor: 'Qachongacha yig\'moqchisiz? Tanlasangiz, oyiga qancha kerakligini aytaman.', qachon: "Qachongacha yig'amiz?", muddatlar: [['3 oy', 3], ['6 oy', 6], ['1 yil', 12], ['Muddatsiz', 0]],
+    misol: g => `Pul qo'yganda shunday yozing: ${g.nom ? g.nom.toLowerCase() + ' uchun' : "jamg'armaga"} ${g.p ? '50 dollar' : '200 ming'} qo'ydim\nBu pul balansingizdan ayrilmaydi, faqat alohida belgilanadi.`,
+    qoshSor: g => `Qancha qo'yasiz? Boshqa summa bo'lsa, yozing: ${g.nom ? g.nom.toLowerCase() + ' uchun' : "jamg'armaga"} ${g.p ? '75 dollar' : '350 ming'} qo'ydim`, olSor: 'Qancha oldingiz?', qaysi: "Qaysi maqsadga qo'yamiz?", topilmadi: 'Maqsad topilmadi', tabrik: "🎉 Tabriklayman, maqsadga yetdingiz! Sotib olgach, xarajatni odatdagidek yozing va maqsadni yoping.",
+    summa: "Qancha yig'moqchi ekaningizni ham yozing. Masalan: telefon uchun 5 mln yig'moqchiman", qancha: "Qancha qo'yganingizni ham yozing. Masalan: telefonga 200 ming qo'ydim", bitta: 'Har bir maqsadni alohida xabarda yozing.',
+    boshqaPul: (n, p) => p ? `${n} maqsadi dollarda. Dollarda yozing, masalan: 50 dollar` : `${n} maqsadi so'mda. So'mda yozing, masalan: 200 ming` },
+  kursx: { qoy: "🔔 Kurs o'zgarsa ayt", qator: (s, y) => `${s}${y > 0 ? ' ga chiqsa' : ' ga tushsa'}`, qancha: k => `Hozir 1 dollar = ${k}. Qaysi kursda xabar beray?\nBoshqa son bo'lsa, shunday yozing: dollar 12 500 bo'lsa ayt`, son: "Qaysi kursda aytishimni raqam bilan yozing. Masalan: dollar 12 500 bo'lsa ayt",
+    qoyildi: (s, y, k) => `🔔 Kelishdik! Markaziy bank kursi ${s} ga ${y > 0 ? 'chiqsa' : 'tushsa'}, bir marta xabar beraman. Hozir ${k}.\nKursni har kuni soat 12 dan keyin tekshiraman.`, hozirham: (k, y) => `Kurs hozirning o'zida ${k}, ya'ni siz aytganingizdan ${y > 0 ? 'past' : 'baland'} emas. Boshqa son yozing.`,
+    yetdi: (s, y) => `🔔 Dollar ${s} ga ${y > 0 ? 'chiqdi' : 'tushdi'}!`, ochdi: "🔕 Kurs xabari o'chirildi.", kop: "Ko'pi bilan 10 ta kurs xabari qo'yish mumkin. Keraksizini /kurs dan o'chiring." },
+  yakun: { sar: oy => `🏁 ${OY_UZ[+oy.slice(5) - 1]} yakuni`, kop: s => `oldingi oydan ${s} ko'p`, kam: s => `oldingi oydan ${s} kam 👏`, teng: 'oldingi oy bilan bir xil', rasm: '🖼 Chiroyli rasm qilish', ulash: "Do'stlaringizga ko'rsatish uchun rasm ham qilib beraman. Rasmda summalar yashirin, faqat foizlar ko'rinadi.",
+    izoh: u => `📊 Mening oyim, Cho'ntak AI bilan. Siz ham sinab ko'ring 👇\n${u}` },
+  oila: {
+    sar: '👨‍👩‍👧 Oilaviy hisob', sarfladi: 'Shu oy kim qancha sarfladi', siz: 'Siz', chaqir: "➕ Odam qo'shish", chiqar: i => `${i}ni chiqarish`, chiq: 'Hisobdan chiqish', izohEga: "Hamma shu hisobga yozadi va hamma yozuvni ko'radi.", izohAzo: "Hamma yozuvingiz shu umumiy hisobga tushadi. Chiqsangiz, o'zingizning oldingi hisobingizga qaytasiz.",
+    yoq: "👨‍👩‍👧 Oilaviy hisob\n\nEr-xotin yoki oila bitta hisobga yozadi: balans, xarajat, qarz va maqsadlar umumiy bo'ladi. Kim nima yozganini ham ko'rasiz.\n\n⚠️ Qo'shilgan odam sizning hamma yozuvlaringizni, eskilarini ham, ko'radi va o'zgartira oladi. Faqat ishongan odamingizni qo'shing.",
+    faqatEga: "Yangi odamni faqat hisob egasi qo'sha oladi.", tola: n => `Bitta hisobda ko'pi bilan ${n} kishi bo'ladi.`, yubor: '📤 Havolani yuborish', ulash: "👆 Birga hisob yuritamiz! Havolani bosib, Start ni bosing, keyin «Qo'shilish» ni tanlang.",
+    havola: u => `Bu havolani faqat o'sha odamga yuboring:\n${u}\n\n• bir kishi uchun, 24 soat ishlaydi\n• yangi havola olsangiz, eskisi bekor bo'ladi\n• qo'shilgan odam hamma yozuvlaringizni ko'radi`,
+    eskirgan: "Bu havola eskirgan yoki ishlatib bo'lingan. Yangisini so'rang: havola yuborgan odam botga /oila yozadi.", oziniki: "Bu sizning havolangiz. Uni oilangizdagi odamga yuboring.", allaqachon: 'Siz allaqachon shu hisobdasiz: /oila', boshqada: "Siz boshqa umumiy hisobdasiz yoki o'z hisobingizga odam qo'shgansiz. Avval /oila orqali undan chiqing yoki odamlarni chiqaring.",
+    savol: i => `👨‍👩‍👧 ${i} sizni umumiy hisobga chaqirdi.\n\n• Bundan keyin yozganlaringiz umumiy hisobga tushadi, hisobdagilar uni ko'radi.\n• Siz ham ularning hamma yozuvlarini ko'rasiz.\n• O'zingizning oldingi yozuvlaringiz ko'rinmaydi va alohida saqlanadi. Chiqsangiz, ularga qaytasiz.`,
+    qoshil: "✅ Qo'shilish", rad: "Yo'q", radOk: "Mayli, qo'shilmadingiz. O'zingizning hisobingiz o'zgarmadi.", yangiAzo: i => `🎉 ${i} umumiy hisobga qo'shildi! Endi birga yozasiz. Ko'rish: /oila`, qoshildi: i => `🎉 ${i} bilan umumiy hisobdasiz!\n\nOdatdagidek yozavering, masalan: obed 35 ming. Kim qancha sarflagani: /oila`,
+    topilmadi: "Bu odam hisobda yo'q", chiqSavol: "Umumiy hisobdan chiqasizmi? U yerga yozganlaringiz o'sha yerda qoladi, siz esa o'zingizning oldingi hisobingizga qaytasiz.", chiqarSavol: i => `${i}ni umumiy hisobdan chiqaramizmi? Yozganlari hisobda qoladi, lekin u endi hisobni ko'rmaydi.`,
+    chiqdi: i => `${i} endi umumiy hisobda emas.`, chiqarildingiz: "Siz endi umumiy hisobda emassiz. O'zingizning oldingi hisobingizga qaytdingiz: /balans", ozChiqdi: "Umumiy hisobdan chiqdingiz. O'zingizning hisobingizga qaytdingiz: /balans", yopildi: "Umumiy hisob egasi ma'lumotini o'chirdi. O'zingizning oldingi hisobingizga qaytdingiz: /balans",
+    ochirEga: "⚠️ Hisobingiz umumiy: oiladagilar yozganlari ham o'chadi va ular bu hisobni yo'qotadi.", ochirAzo: "ℹ️ Umumiy hisobga yozganlaringiz o'chmaydi, ular hisob egasida qoladi. Siz hisobdan chiqasiz." },
   katSor: 'Qaysi kategoriya?', eslabQol: (i, k) => `Eslab qoldim: "${i}" endi ${k}`,
   kechki: '🌙 Bugun hech narsa yozmadingiz. Pul ketgan bo\'lsa, unutmasdan yozib qo\'ying. Masalan: obed 35 ming',
   eslYoq: "🔕 Kechki eslatma o'chirilgan.", eslBor: "🔔 Kechki eslatma yoqilgan. Bir kun hech narsa yozmasangiz, soat 20:00 dan keyin eslataman.",
@@ -111,7 +140,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
   aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
     kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Ma'lumotlarimni o'chirish" },
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -142,6 +171,9 @@ const ru = {
 /balans – сколько денег сейчас
 /kurs – курс доллара
 /hafta – итоги недели
+/yakun – итоги месяца и картинка
+/maqsad – копить на цель
+/oila – общий счёт для семьи
 /limit – лимиты на месяц
 /takror – ежемесячные платежи
 /qarz – список долгов
@@ -158,9 +190,33 @@ const ru = {
   balansSor: '💰 Сколько у вас сейчас денег? Сложите наличные и карту и напишите, например: 2 млн',
   balansBir: b => `Сейчас на счету ${b}, но я не знаю, сколько денег у вас было вначале.`,
   balansKichik: n => `${n} сум или ${n} тысяч? Напишите точнее, например: ${n || 500} тысяч`,
-  maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн' },
+  maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн', 35: '💡 Копите на что-то? Напишите: хочу накопить 5 млн на телефон', 45: '💡 Можно вести один счёт всей семьёй: /oila' },
   kurs: { bir: '1 доллар', mb: 'Курс Центрального банка', zaxira: 'Международный рыночный курс (Центробанк сейчас не ответил)', farq: 'В банках и обменниках курс немного отличается.', jami: 'Всего в сумах', yoq: 'Не удалось получить курс. Попробуйте чуть позже.' },
   ayir: { taklif: (k, s) => `Или записать по сегодняшнему курсу (${k}): ${s}?`, sotildi: u => `Продано ${u}`, olindi: u => `Куплено ${u}`, kurs: 'Курс', som: 'Напишите и сумму в сумах, чтобы оба счёта сошлись. Например: продал 100 долларов за 1 260 000 сум', xatoKurs: 'Курс получился странным, ничего не записал. Проверьте сумму и напишите ещё раз. Например: продал 100 долларов за 1 260 000 сум' },
+  maqsad: {
+    sar: '🎯 Цели', nomsiz: 'Накопления', qoldi: s => `осталось ${s}`, toldi: '100%, вы накопили! 🎉', muddat: d => `Срок: ${d}`, oyiga: s => `откладывайте ${s} в месяц`, qosh: '➕ Отложить', ol: '➖ Взять', yop: '✅ Закрыть', shundan: 'Из них отложено',
+    yoq: '🎯 Целей пока нет.\n\nНа что хотите накопить? Напишите так:\n• хочу накопить 5 млн на телефон\n• коплю на машину 10 000 долларов до 1 июня\n\nПодскажу, сколько осталось и сколько откладывать в месяц.',
+    izoh: 'Отложить деньги: отложил 200 тысяч на телефон', qoyildi: '🎯 Цель поставлена', muddatSor: 'К какому сроку хотите накопить? Выберите, и я посчитаю, сколько откладывать в месяц.', qachon: 'К какому сроку?', muddatlar: [['3 мес.', 3], ['6 мес.', 6], ['1 год', 12], ['Без срока', 0]],
+    misol: g => `Когда откладываете, пишите так: отложил ${g.p ? '50 долларов' : '200 тысяч'} ${g.nom ? 'на ' + g.nom.toLowerCase() : 'в копилку'}\nЭти деньги не вычитаются из баланса, а только отмечаются отдельно.`,
+    qoshSor: g => `Сколько отложить? Другую сумму напишите: отложил ${g.p ? '75 долларов' : '350 тысяч'} ${g.nom ? 'на ' + g.nom.toLowerCase() : 'в копилку'}`, olSor: 'Сколько взяли?', qaysi: 'На какую цель отложить?', topilmadi: 'Цель не найдена', tabrik: '🎉 Поздравляю, цель достигнута! После покупки запишите расход как обычно и закройте цель.',
+    summa: 'Напишите и сумму. Например: хочу накопить 5 млн на телефон', qancha: 'Напишите, сколько отложили. Например: отложил 200 тысяч на телефон', bitta: 'Каждую цель пишите отдельным сообщением.',
+    boshqaPul: (n, p) => p ? `Цель «${n}» в долларах. Напишите сумму в долларах, например: 50 долларов` : `Цель «${n}» в сумах. Напишите сумму в сумах, например: 200 тысяч` },
+  kursx: { qoy: '🔔 Сообщить о курсе', qator: (s, y) => `${y > 0 ? 'выше' : 'ниже'} ${s}`, qancha: k => `Сейчас 1 доллар = ${k}. При каком курсе сообщить?\nДругое число напишите так: скажи когда доллар будет 12 500`, son: 'Напишите курс цифрами. Например: скажи когда доллар будет 12 500',
+    qoyildi: (s, y, k) => `🔔 Договорились! Когда курс Центробанка ${y > 0 ? 'поднимется' : 'опустится'} до ${s}, сообщу один раз. Сейчас ${k}.\nПроверяю курс каждый день после 12:00.`, hozirham: (k, y) => `Курс уже сейчас ${k}, то есть не ${y > 0 ? 'ниже' : 'выше'} вашего числа. Напишите другое.`,
+    yetdi: (s, y) => `🔔 Доллар ${y > 0 ? 'поднялся' : 'опустился'} до ${s}!`, ochdi: '🔕 Уведомление о курсе удалено.', kop: 'Можно поставить не больше 10 уведомлений. Лишние удалите в /kurs.' },
+  yakun: { sar: oy => `🏁 Итоги: ${OY_RU[+oy.slice(5) - 1]}`, kop: s => `на ${s} больше, чем месяцем раньше`, kam: s => `на ${s} меньше, чем месяцем раньше 👏`, teng: 'столько же, сколько месяцем раньше', rasm: '🖼 Сделать картинку', ulash: 'Могу сделать картинку, чтобы показать друзьям. Суммы на ней скрыты, видны только проценты.',
+    izoh: u => `📊 Мой месяц с Cho'ntak AI. Попробуйте и вы 👇\n${u}` },
+  oila: {
+    sar: '👨‍👩‍👧 Семейный счёт', sarfladi: 'Кто сколько потратил в этом месяце', siz: 'Вы', chaqir: '➕ Добавить человека', chiqar: i => `Убрать: ${i}`, chiq: 'Выйти из счёта', izohEga: 'Все пишут в этот счёт и видят все записи.', izohAzo: 'Все ваши записи попадают в этот общий счёт. Если выйдете, вернётесь к своему прежнему счёту.',
+    yoq: '👨‍👩‍👧 Семейный счёт\n\nМуж и жена или вся семья пишут в один счёт: баланс, расходы, долги и цели общие. Видно, кто что записал.\n\n⚠️ Добавленный человек увидит и сможет менять все ваши записи, включая старые. Добавляйте только тех, кому доверяете.',
+    faqatEga: 'Добавлять людей может только владелец счёта.', tola: n => `В одном счёте может быть не больше ${n} человек.`, yubor: '📤 Отправить ссылку', ulash: '👆 Давай вести счёт вместе! Открой ссылку, нажми Start, затем «Присоединиться».',
+    havola: u => `Отправьте эту ссылку только нужному человеку:\n${u}\n\n• для одного человека, действует 24 часа\n• новая ссылка отменяет старую\n• этот человек увидит все ваши записи`,
+    eskirgan: 'Ссылка устарела или уже использована. Попросите новую: отправивший её пишет боту /oila.', oziniki: 'Это ваша ссылка. Отправьте её члену семьи.', allaqachon: 'Вы уже в этом счёте: /oila', boshqada: 'Вы уже в другом общем счёте или добавили людей в свой. Сначала выйдите из него или уберите людей через /oila.',
+    savol: i => `👨‍👩‍👧 ${i} приглашает вас в общий счёт.\n\n• Всё, что вы запишете, попадёт в общий счёт, и его участники это увидят.\n• Вы тоже увидите все их записи.\n• Ваши прежние записи им не видны и хранятся отдельно. Если выйдете, вернётесь к ним.`,
+    qoshil: '✅ Присоединиться', rad: 'Нет', radOk: 'Хорошо, вы не присоединились. Ваш счёт не изменился.', yangiAzo: i => `🎉 ${i} теперь в общем счёте! Теперь пишете вместе. Посмотреть: /oila`, qoshildi: i => `🎉 Вы в общем счёте (${i})!\n\nПишите как обычно, например: обед 35 тысяч. Кто сколько потратил: /oila`,
+    topilmadi: 'Этого человека нет в счёте', chiqSavol: 'Выйти из общего счёта? Ваши записи останутся там, а вы вернётесь к своему прежнему счёту.', chiqarSavol: i => `Убрать из общего счёта: ${i}? Записи этого человека останутся, но счёт он больше не увидит.`,
+    chiqdi: i => `${i} больше не в общем счёте.`, chiqarildingiz: 'Вы больше не в общем счёте. Вы вернулись к своему прежнему счёту: /balans', ozChiqdi: 'Вы вышли из общего счёта и вернулись к своему: /balans', yopildi: 'Владелец общего счёта удалил свои данные. Вы вернулись к своему прежнему счёту: /balans',
+    ochirEga: '⚠️ Ваш счёт общий: записи членов семьи тоже удалятся, и они потеряют этот счёт.', ochirAzo: 'ℹ️ Ваши записи в общем счёте не удалятся, они останутся у его владельца. Вы выйдете из счёта.' },
   katSor: 'Какая категория?', eslabQol: (i, k) => `Запомнил: «${i}» теперь ${k}`,
   kechki: '🌙 Сегодня вы ничего не записали. Если были траты, запишите, пока не забыли. Например: обед 35 тысяч',
   eslYoq: '🔕 Вечернее напоминание выключено.', eslBor: '🔔 Вечернее напоминание включено. Если за день ничего не записано, напомню после 20:00.',
@@ -214,7 +270,7 @@ const ru = {
     matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
   aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
     kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Удалить мои данные' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

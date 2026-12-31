@@ -213,7 +213,7 @@ const KS_SAVOL = /^(necha|nechi|nechchi|nechpul|qancha|qanchadan|qanchaga|ско
 const KS_SOZ = /^(som(da|ga|dan)?|pul|puli|boladi|bolyapti|boldi|turadi|turibdi|bugun|bugungi|hozir|hozirgi|markaziy|bank|qanaqa|qanday|bu|korsat|ayt|стоит|будет|это|сейчас|сегодня|сегодняшний|какой|покажи|в|к|на|цб|сум(а|ов|ы)?)$/;
 /** null - kurs so'ralmagan; {} - kursning o'zi; {u: sent} yoki {s: so'm} - aylantirish */
 function kursSorov(matn, til) {
-  L = ruschami(matn, til) || /^\s*(курс|доллар|сколько)/i.test(matn) ? RU : UZ;
+  L = ruschami(matn, til) || /^\s*(курс|доллар|сколько)/i.test(matn) && !/[ўқғҳ]|(?<!\p{L})(минг|неч|канча)/iu.test(matn) ? RU : UZ;
   try {
     const tok = oddiylar(L.tozala(dollarla(matn)).replace(KARTA, ' ')), ham = summalar(tok), ichida = i => ham.some(h => i >= h[1] && i < h[2]);
     const qoldi = tok.filter((t, i) => /\p{L}|\d|\$/u.test(t) && !ichida(i)), dollar = qoldi.some(t => DOLLAR.test(t)), savol = qoldi.some(t => KS_SAVOL.test(t)), kurs = qoldi.some(t => KS_KURS.test(t));

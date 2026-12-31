@@ -24,7 +24,7 @@ async function yukla() {
   if (d.til !== TIL && !yukla.til) { yukla.til = true; try { localStorage.til = d.til; if (localStorage.til === d.til) return location.reload(); } catch {} }
   yozuvlar = Object.fromEntries(d.yozuvlar.map(({ id, ...y }) => [id, { ...y, o: false }])); sozlama = d.sozlama; lugat = d.lugat;
   window.BOSHLANGICH = d.boshlangich; window.BOSHLANGICH_U = d.boshlangichU; window.KURS = d.kurs;
-  window.QARZLAR = d.qarzlar; dispatchEvent(new Event('qarzlar'));
+  window.QARZLAR = d.qarzlar; window.MAQSADLAR = d.maqsadlar; window.OILA = d.oila || {}; window.BOT = d.bot; dispatchEvent(new Event('qarzlar'));
   tarqat();
 }
 const hujjat = id => ({
@@ -56,6 +56,8 @@ const user = { id: async () => String(u.id), me: async () => ({ id: String(u.id)
 if (bor) {
   window.claude = { use: async n => n === 'db' ? db : user };
   window.tilSorov = async til => { await sorov('til', { til }); localStorage.til = til; location.reload(); };
+  window.maqsadSorov = async d => { yozilmoqda++; try { return await sorov('maqsad', d); } finally { yozilmoqda++; await yukla().catch(() => {}); } };
+  window.rasmSorov = async b => { const r = await fetch('/api/rasm', { method: 'POST', headers: { Authorization: 'tma ' + T.initData, 'Content-Type': 'image/jpeg' }, body: b }); if (!r.ok) throw Error(r.status); };
   window.qarzSorov = async d => { yozilmoqda++; try { return await sorov('qarz', d); } finally { yozilmoqda++; await yukla().catch(() => {}); } };
   T.ready(); T.expand();
   try { T.disableVerticalSwipes?.(); } catch {}

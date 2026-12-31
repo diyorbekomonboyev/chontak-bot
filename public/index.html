@@ -72,9 +72,11 @@ dialog label{display:block;font-size:16px;margin-top:8px;color:var(--dim)}dialog
 #exato{color:var(--red);margin-top:10px;font-size:16px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* Qarzlar bo'limi */
-nav{grid-template-columns:repeat(3,1fr)}nav a{flex-direction:column;gap:1px;font-size:15px;min-height:54px}
+nav{grid-template-columns:repeat(4,1fr)}nav a{flex-direction:column;gap:1px;font-size:15px;min-height:54px}
 #jami{font-size:15px;margin-top:6px;position:relative;z-index:1}#balansu{font-size:clamp(20px,6vw,28px);line-height:1.3;color:#ffe08a;position:relative;z-index:1}.two .u{font-size:17px;color:#ffe08a}.val{margin-top:16px}.qjami b+b{font-size:17px}
 [hidden]{display:none!important}
+.maq{display:grid;gap:8px;width:100%;text-align:start;background:var(--sirt);border-radius:20px;padding:16px;margin-top:12px}.maq small{color:var(--dim);font-size:15px}.ust{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.ust b{font-weight:600;overflow-wrap:anywhere}.yol{height:12px;border-radius:6px;background:var(--sirt2);overflow:hidden}.yol i{display:block;height:100%;border-radius:6px;background:var(--m)}
+.keng{width:100%;margin-bottom:6px}#yc{width:100%;max-height:52vh;object-fit:contain;display:block;margin-top:12px;border-radius:14px}.bel{display:flex!important;align-items:center;gap:12px}.bel input{width:26px;min-height:26px;margin:0;accent-color:var(--m)}#mxato{color:var(--red);margin-top:10px;font-size:16px}#mochir{color:var(--red)}
 .qjami{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:16px}.qjami p{background:var(--sirt);border-radius:20px;padding:14px;font-size:15px;color:var(--dim)}
 .qjami b{display:block;color:var(--ink);font:500 clamp(17px,5vw,24px)/1.3 "Space Grotesk",Inter,sans-serif}.otgan{color:var(--red)!important}
 </style></head><body>
@@ -88,11 +90,12 @@ nav{grid-template-columns:repeat(3,1fr)}nav a{flex-direction:column;gap:1px;font
 <div id="royxat"></div></section>
 <section id="hisobot" hidden></section>
 <section id="qarzlar" hidden></section>
+<section id="maqsadlar" hidden></section>
 <div class="oxir"></div>
 </div></main>
 <footer><div class="in"><div id="xabar" role="status"></div>
 <form id="f"><input id="matn" placeholder="obed 35 ming" aria-label="Kirim yoki chiqim" autocomplete="off" enterkeyhint="send"><button>Yozish</button></form>
-<nav aria-label="Bo'limlar"><a href="#yozuv"><svg class="b" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Yozuvlar</a><a href="#hisob"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z"/></svg>Hisobot</a><a href="#qarz"><svg class="b" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Qarzlar</a></nav></div></footer>
+<nav aria-label="Bo'limlar"><a href="#yozuv"><svg class="b" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"/></svg>Yozuvlar</a><a href="#hisob"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.5A9 9 0 0 1 20.5 8H16z"/></svg>Hisobot</a><a href="#qarz"><svg class="b" viewBox="0 0 24 24"><path d="M4 8h15l-4-4M20 16H5l4 4"/></svg>Qarzlar</a><a href="#maqsad"><svg class="b" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM16.500 12a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0zM12 12h.01"/></svg>Maqsad</a></nav></div></footer>
 <dialog id="d" aria-labelledby="dt"><form id="ef"><h2 id="dt">Yozuvni tuzatish</h2>
 <label><span id="esn">Summa, so'm</span><input id="esumma" inputmode="numeric" autocomplete="off"></label>
 <label>Izoh<input id="eizoh" maxlength="80" autocomplete="off"></label>
@@ -111,10 +114,17 @@ nav{grid-template-columns:repeat(3,1fr)}nav a{flex-direction:column;gap:1px;font
 <p id="pxato" style="color:var(--red);margin-top:10px;font-size:16px" role="status"></p>
 <p style="margin-top:14px;font-size:16px"><a id="shart" href="/shartlar" style="color:var(--m)">Shartlar va maxfiylik</a></p>
 <div class="tug"><button type="button" id="pyop">Yopish</button><button class="asos">Saqlash</button></div></form></dialog>
+<dialog id="md" aria-labelledby="mt"><form id="mf"><h2 id="mt"></h2><p id="mhol" style="color:var(--dim)"></p>
+<label><span id="msn">Summa, so'm</span><input id="msumma" inputmode="numeric" autocomplete="off"></label><p id="mxato" role="status"></p>
+<div class="tug"><button type="button" id="mol">Pul olish</button><button type="button" id="mochir">O'chirish</button><button type="button" id="myop">Yopish</button><button class="asos">Pul qo'yish</button></div></form></dialog>
+<dialog id="yd" aria-labelledby="yt"><h2 id="yt">Oy rasmi</h2><canvas id="yc" role="img" aria-label="Oy xarajatlari rasmi"></canvas>
+<label class="bel"><input type="checkbox" id="ysum"><span style="margin:0">Summalar ham ko'rinsin</span></label><p id="yxato" role="status" style="font-size:16px;margin-top:8px"></p>
+<div class="tug"><button type="button" id="yyop">Yopish</button><button type="button" class="asos" id="yyub">Telegramga yuborish</button></div></dialog>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="ru.js"></script>
 <script src="ulagich.js"></script>
 <script src="tahlil.js"></script>
 <script src="app.js"></script>
 <script src="qarz.js"></script>
+<script src="maqsad.js"></script>
 </body></html>

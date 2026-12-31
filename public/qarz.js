@@ -9,9 +9,10 @@ let vaqt;
 function ayt(matn, xato) {
   clearTimeout(vaqt);
   const x = $('xabar'), s = document.createElement('span');
-  s.textContent = matn; x.className = xato ? 'xato' : ''; x.replaceChildren(...matn ? [s] : []);
+  s.textContent = matn.replace(/[▓░]+ /g, ''); x.className = xato ? 'xato' : ''; x.replaceChildren(...matn ? [s] : []);
   if (matn && !xato) vaqt = setTimeout(() => ayt(''), 8000);
 }
+window.ayt = ayt;
 const shu = () => location.hash === '#qarz';
 function chiz() {
   const r = window.QARZLAR;
@@ -27,10 +28,10 @@ function chiz() {
 }
 function bolim() {
   const q = shu();
-  $('qarzlar').hidden = !q; document.querySelector('.oy').hidden = q;
+  $('qarzlar').hidden = !q; document.querySelector('.oy').hidden = q || location.hash === '#maqsad';
   $('matn').placeholder = TR(q ? 'Olimga 500 ming qarz berdim' : 'obed 35 ming');
   if (!q) return;
-  $('kartab').hidden = $('yozuvlar').hidden = $('hisobot').hidden = true; $('f').hidden = false;
+  $('maqsadlar').hidden = true; $('kartab').hidden = $('yozuvlar').hidden = $('hisobot').hidden = true; $('f').hidden = false;
   document.querySelectorAll('nav a').forEach(a => a.hash === '#qarz' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   chiz();
 }
@@ -53,15 +54,15 @@ let otkaz = false, band = false;
 document.addEventListener('submit', async e => {
   if (e.target !== $('f') || otkaz) return;
   const matn = $('matn').value.trim();
-  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|limit|лимит|har\s+oy|[ҳх]ар\s+ой|кажд(ый|ое|ого)|ежемесячно|дол[гж]|одолж|занял|взаймы|верн[уеё]|^\W*(dollar\S*\s+)?kurs|курс|nech|qancha|сколько|сумах/i.test(matn)
-    && !(/\$|dol|usd|дол|бакс/i.test(matn) && /sot|oldim|almash|ayir|mayda|сот|олдим|алмаш|прод|куп|мен/i.test(matn))) return;
+  if (!shu() && !/qarz|nasiya|qaytar|[қк]арз|насия|[қк]айтар|^\/?balans|^баланс|limit|лимит|har\s+oy|[ҳх]ар\s+ой|кажд(ый|ое|ого)|ежемесячно|дол[гж]|одолж|занял|взаймы|верн[уеё]|^\W*(dollar\S*\s+)?kurs|курс|nech|qancha|сколько|сумах|yi[gğ].?(moq|am|ay|yap|ish|di)|jam[gğ]|maqsad|qo.?ydim|qo.?ydik|qo.?shdi|ajratdi|tashladi|йи[гғ]|жам[гғ]|мақсад|макс|[қк]ў[йш]д|коп[ил]|цел[ьи]|отлож|полож|добавил/i.test(matn)
+    && !(/\$|dol|usd|дол|бакс/i.test(matn) && /ayt|xabar|bildir|ogohlan|eslat|айт|скаж|сообщ|предупред|напомн|напиш|sot|oldim|almash|ayir|mayda|сот|олдим|алмаш|прод|куп|мен/i.test(matn))) return;
   e.preventDefault(); e.stopImmediatePropagation();
   if (!matn || band) return;
   band = true; ayt(TR('Saqlanmoqda…'));
   const { javob, xato } = await amal({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), matn });
   band = false;
   if (xato) return;
-  if (javob) { if ($('matn').value.trim() === matn && javob.some(x => /^(🤝|✅|🟢|🔴|🎯|🔁|💱)/u.test(x))) $('matn').value = ''; return; }
+  if (javob) { if ($('matn').value.trim() === matn && javob.some(x => /^(🤝|✅|🟢|🔴|🎯|🔁|💱|🔔)/u.test(x))) $('matn').value = ''; return; }
   otkaz = true; $('f').requestSubmit(); otkaz = false;
 }, true);
 addEventListener('hashchange', bolim);

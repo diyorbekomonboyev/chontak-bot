@@ -1,7 +1,7 @@
 # Cho'ntak
 
 Kirim va chiqimni oddiy gapdan ("obed 35 ming") yozib boradigan Telegram bot va Mini App.
-Odam botni ochishi bilan ro'yxatdan o'tadi. Har kim faqat o'z yozuvlarini ko'radi.
+Odam botni ochishi bilan ro'yxatdan o'tadi. Har kim faqat o'z yozuvlarini ko'radi; o'zi rozi bo'lsa, oilasi bilan bitta hisob yuritadi.
 
 ## Ishga tushirish
 
@@ -19,6 +19,9 @@ Token hech qachon repozitoriyga yozilmaydi.
 - `src/index.js`: server (bot, API, D1 baza)
 - `src/qarz.js`: qarz haqidagi gapni tushunadi (kim, qancha, qachongacha); eslatma har kuni ertalab cron orqali ketadi
 - `src/egasi.js`: egasi uchun statistika (faqat sonlar), do'st taklifi, savol-javob
+- `src/maqsad.js`: maqsad uchun yig'ish va kurs xabari
+- `src/oila.js`: oilaviy umumiy hisob
+- `public/maqsad.js`: Maqsad bo'limi va oy yakuni rasmi
 - `public/shartlar.html`: foydalanish shartlari va maxfiylik (uz, ru)
 - `public/`: ilova; `tahlil.js` gapni tushunadi
 - `npm test`: serverni soxta Telegram bilan sinaydi

@@ -80,7 +80,7 @@ function sanalar(matn, bugun, ru) {
   ol(R.hafta, a => hafta(HAFTA.indexOf(a[1].toLowerCase())));
   return [matn, topildi];
 }
-function muddat(matn, bugun, ru) {
+export function muddat(matn, bugun, ru) {
   const [qoldi, t] = sanalar(matn, bugun, ru), kelajak = ru ? /верн[её]т|верну(?!л)|отда(ст|м)/i.test(matn) : /qaytara(di|man)|(^|\s)bera(di|man)/i.test(matn);
   let m = [], d = [];
   for (const x of t) {

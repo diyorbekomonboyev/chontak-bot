@@ -10,12 +10,12 @@ export async function statistika(env, odam) {
   if (!ega) return `Statistika faqat bot egasiga ko'rinadi.\n\nBot sizniki bo'lsa, Cloudflare'da ADMIN_ID nomli Secret qo'shing. Qiymati, ya'ni sizning Telegram raqamingiz:\n${odam}`;
   if (ega !== odam) return null;
   const b = kun(), v = n => Date.parse(kun(n) + 'T00:00:00+05:00');
-  const s = await env.DB.prepare(`WITH f AS (SELECT odam, MAX(v) v, SUM(v>=?3) bugun FROM yozuv WHERE o=0 GROUP BY odam)
+  const s = await env.DB.prepare(`WITH f AS (SELECT CASE a WHEN 0 THEN odam ELSE a END odam, MAX(v) v, SUM(v>=?3) bugun FROM yozuv WHERE o=0 GROUP BY 1)
     SELECT (SELECT COUNT(*) FROM odam) jami, (SELECT COUNT(*) FROM odam WHERE qoshildi=?1) yb, (SELECT COUNT(*) FROM odam WHERE qoshildi>=?2) yh,
       (SELECT COUNT(*) FROM f) yozgan, (SELECT COUNT(*) FROM f WHERE v>=?3) fb, (SELECT COUNT(*) FROM f WHERE v>=?4) fh, (SELECT COUNT(*) FROM f WHERE v>=?5) fo,
       (SELECT SUM(bugun) FROM f) yozuv, (SELECT SUM(n) FROM ovoz WHERE d=?1) ovoz, (SELECT COUNT(*) FROM til WHERE t='ru') ru,
       (SELECT COUNT(*) FROM odam WHERE qoshildi<?2) eski, (SELECT COUNT(*) FROM odam JOIN f ON f.odam=odam.id WHERE qoshildi<?2 AND f.v>=?4) qolgan,
-      (SELECT COUNT(*) FROM taklif) dost, (SELECT COUNT(DISTINCT kim) FROM taklif) chaqirgan`).bind(b, kun(6), v(0), v(6), v(29)).first();
+      (SELECT COUNT(*) FROM taklif) dost, (SELECT COUNT(DISTINCT kim) FROM taklif) chaqirgan, (SELECT COUNT(DISTINCT hisob) FROM oila) oila, (SELECT COUNT(DISTINCT odam) FROM maqsad WHERE o=0) maqsad`).bind(b, kun(6), v(0), v(6), v(29)).first();
   return `📊 Statistika, ${b.split('-').reverse().join('.')}
 
 👥 Jami odam: ${son(s.jami)}
@@ -23,6 +23,8 @@ export async function statistika(env, odam) {
 • 7 kunda qo'shildi: ${son(s.yh)}
 • kamida bitta yozuv qilgan: ${son(s.yozgan)}
 • ruscha ishlatadi: ${son(s.ru)}
+• oilaviy hisoblar: ${son(s.oila)}, maqsad qo'yganlar: ${son(s.maqsad)}
+${s.jami < 100 ? `🚀 Pullik qismgacha: ${100 - s.jami} odam qoldi (reja 100)` : "🚀 100 odam yig'ildi: pullik qismni boshlasa bo'ladi"}
 
 ✍️ Yozganlar
 • bugun: ${son(s.fb)}

@@ -1,7 +1,7 @@
 {
   "name": "chontak-bot",
   "private": true,
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node qarz.test.mjs && node til.test.mjs && node balans.test.mjs && node reja.test.mjs && node dollar.test.mjs && node test.js" },
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node qarz.test.mjs && node til.test.mjs && node balans.test.mjs && node reja.test.mjs && node dollar.test.mjs && node maqsad.test.mjs && node test.js" },
   "devDependencies": { "wrangler": "^4.0.0" },
   "cloudflare": { "bindings": { "BOT_TOKEN": { "description": "Telegramda @BotFather bergan bot tokeni" }, "ADMIN_ID": { "description": "Bot egasining Telegram raqami: /statistika va /aloqa uchun (ixtiyoriy)" }, "DB": { "description": "Yozuvlar saqlanadigan baza" } } }
 }
