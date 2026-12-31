@@ -321,6 +321,10 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     await Promise.all([pb(20, 'pj:0', 50), pb(20, 'pj:0', 50)]); assert.equal(kp().length, 1); assert.deepEqual([kp()[0][1].chat_id, kp()[0][1].message_id], [-100, 50]); assert.ok(ch.some(x => /t\.me\/sinov_kanal\/7/.test(x[1].text)));
     await hook(msg(20, 1307, '/post')); assert.match(songi(20).text, /mayda xarajatlar/); await pb(20, 'po:1', 51); assert.ok(rk().photo.endsWith('/post-3.jpg')); await hook(msg(20, 1308, "/post O'zimning gapim")); assert.equal(songi(20).text, "O'zimning gapim"); await pb(20, 'pj:x', 52); assert.equal(kp().length, 2);
     await hook(msg(20, 1310, '/post boshidan')); assert.equal(rich().length, 3); assert.equal(rich()[2][1].chat_id, 20); await pb(20, 'po:s', 53); assert.ok(rk().photo.endsWith('/post-2.jpg')); await pb(20, 'po:b', 54); assert.equal(rich().length, 4); assert.equal(rich()[3][1].chat_id, 20); assert.equal(kp().length, 2);
+    { const vd = () => ch.filter(x => x[0] === 'sendVideo'), nus = () => ch.filter(x => x[0] === 'copyMessage'), n0 = nus().length;
+      await hook(msg(20, 1390, '/post video')); assert.equal(vd().length, 1); assert.equal(vd()[0][1].chat_id, 20); assert.ok(vd()[0][1].video.endsWith('/tanga.mp4') && vd()[0][1].cover.endsWith('/tanga.jpg')); assert.equal(nus().length, n0);
+      await Promise.all([pb(20, 'pj:v', 91), pb(20, 'pj:v', 91)]); assert.equal(nus().length, n0 + 1); assert.equal(nus()[n0][1].chat_id, -100); assert.equal(nus()[n0][1].message_id, 91); assert.match(nus()[n0][1].reply_markup.inline_keyboard[0][0].url, /start=kanal/);
+      await hook(msg(21, 1391, '/post video')); assert.equal(vd().length, 1); }
     await hook(msg(22, 1309, '/yordam')); assert.match(songi(22).text, /@sinov_kanal/);
     const kn = await import('./src/kanal.js'); for (const p of kn.POSTLAR) assert.ok(p.t.length <= (p.rasm ? 1024 : 4096));
     // ertalabki kurs

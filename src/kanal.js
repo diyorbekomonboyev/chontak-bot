@@ -35,6 +35,14 @@ export async function kanalUla(env, tg, odam, matn) {
   await qoy(env, { n: bor?.n || 0, s: bor?.id === id ? bor.s : 0, id, nom: c.result.username || nom });
   return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Bosmaguningizcha kanalga hech narsa chiqmaydi.\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
 }
+// /post video: tayyor video, muqovasi bilan. Matndagi havola ham kanaldan kelganlarni sanaydi
+const VIDEO = { f: 'tanga', t: "Oyligingiz gapira olganida, nima derdi? 😅\n\n☕️ Kofe 15 ming, 🚕 taksi 20 ming. «Mayda narsa», lekin oyiga 1 050 000 so'm!\n\nPulingizni ushlang: yozasiz yoki ovozda aytasiz, bot hisoblab boradi. Bepul 👇" };
+async function videoKorsat(env, tg, odam, asos) {
+  const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: 22, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
+  let j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${VIDEO.f}.jpg` });
+  if (!j.ok) j = await tg(env, 'sendVideo', d);
+  if (!j.ok) await tg(env, 'sendMessage', { chat_id: odam, text: `Videoni ko'rsatib bo'lmadi. Shu xabarni skrinshot qilib, dasturchiga yuboring:\n${j.description || "noma'lum xato"}` });
+}
 const boshidan = env => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 0, '$.n', 0) WHERE kalit='kanal'").run();
 const QAYT = [{ text: '↩️ Birinchi postga qaytish', callback_data: 'po:b' }];
 /** Postni avval egasining o'ziga ko'rsatadi */
@@ -43,6 +51,7 @@ export async function postKorsat(env, tg, odam, matn, asos) {
   if (/^\/post(@\w+)?\s+boshidan$/i.test(matn.trim())) { await boshidan(env); matn = '/post'; }
   const k = await ol(env), yoz = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, ...q });
   if (!k) { await yoz(YORIQ); return true; }
+  if (/^\/post(@\w+)?\s+video$/i.test(matn.trim())) { await videoKorsat(env, tg, odam, asos); return true; }
   const ozi = matn.replace(/^\/post(@\w+)?/, '').trim(), p = ozi ? { t: ozi } : POSTLAR[k.n];
   if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni.", { reply_markup: { inline_keyboard: [QAYT] } }); return true; }
   if (!ozi && !k.s) {
