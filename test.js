@@ -266,7 +266,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     // kurs xabari: bir marta, faqat Markaziy bank kursi bo'yicha
     const kq = k => d1(`UPDATE tizim SET qiymat='{"k":${k},"f":2,"d":"2026-12-31","mb":1,"v":${Date.now()}}' WHERE kalit='kurs'`); await kq(12300);
     await hook(msg(40, 910, "dollar 12 500 bo'lsa ayt")); assert.match(xb().text, /12 500 so'm ga chiqsa/); await hook(msg(40, 911, 'kurs 12 mingga tushsa ayt')); await hook(msg(40, 912, 'dollar 12 100 dan oshsa ayt')); assert.match(xb().text, /hozirning o'zida/);
-    assert.deepEqual(await cron('*/10 6-7 * * *', SOAT7), []); await kq(12510); e = (await cron('*/10 6-7 * * *', SOAT7)).filter(x => /^🔔/.test(x.text)); assert.equal(e.length, 1); assert.equal(e[0].chat_id, 40); assert.match(e[0].text, /12 500 so'm ga chiqdi/); assert.deepEqual((await cron('*/10 6-7 * * *', SOAT7)).filter(x => /^🔔/.test(x.text)), []);
+    /* oy boshida 🏁 oy yakuni ham keladi */ assert.deepEqual((await cron('*/10 6-7 * * *', SOAT7)).filter(x => !/^🏁/.test(x.text)), []); await kq(12510); e = (await cron('*/10 6-7 * * *', SOAT7)).filter(x => /^🔔/.test(x.text)); assert.equal(e.length, 1); assert.equal(e[0].chat_id, 40); assert.match(e[0].text, /12 500 so'm ga chiqdi/); assert.deepEqual((await cron('*/10 6-7 * * *', SOAT7)).filter(x => /^🔔/.test(x.text)), []);
     await hook(msg(40, 913, '/kurs')); assert.ok(tm().includes('ko:12000')); await hook(bos(40, 'ko:12000')); await hook(bos(40, 'kx')); assert.ok(/ks:12\d50|ks:12\d00/.test(tm())); await hook(bos(40, 'ks:13000')); assert.match(oxir(1), /Kelishdik/); assert.equal((await Q(40)).yozuvlar.length, 1);
     await hook(msg(7, 914, 'скажи когда доллар будет 13 000')); assert.match(xb().text, /Договорились/); await kq(12303.85);
     // oy yakuni va rasmi
@@ -332,7 +332,8 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     { const vd = () => ch.filter(x => x[0] === 'sendVideo'), nus = () => ch.filter(x => x[0] === 'copyMessage'), n0 = nus().length;
       await hook(msg(20, 1390, '/post video')); assert.equal(vd().length, 1); assert.equal(vd()[0][1].chat_id, 20); assert.ok(vd()[0][1].video.endsWith('/tanga-2.mp4') && vd()[0][1].cover.endsWith('/tanga-2.jpg')); assert.equal(nus().length, n0);
       await Promise.all([pb(20, 'pj:v', 91), pb(20, 'pj:v', 91)]); assert.equal(nus().length, n0 + 1); assert.equal(nus()[n0][1].chat_id, -100); assert.equal(nus()[n0][1].message_id, 91); assert.match(nus()[n0][1].reply_markup.inline_keyboard[0][0].url, /start=kanal/);
-      await hook(msg(21, 1391, '/post video')); assert.equal(vd().length, 1); }
+      await hook(msg(21, 1391, '/post video')); assert.equal(vd().length, 1);
+      await hook(msg(21, 1392, '/post yangiyil')); assert.equal(vd().length, 1); await hook(msg(20, 1393, '/post yangi yil')); assert.equal(vd().length, 2); { const y = vd()[1][1]; assert.ok(y.video.endsWith('/yangiyil.mp4') && y.caption.length <= 1024); const [a, b] = await Promise.all([fetch(y.video), fetch(y.cover)]); assert.equal(a.headers.get('content-type'), 'video/mp4'); assert.equal(b.headers.get('content-type'), 'image/jpeg'); } }
     await hook(msg(22, 1309, '/yordam')); assert.match(songi(22).text, /@sinov_kanal/);
     const kn = await import('./src/kanal.js'); for (const p of kn.POSTLAR) assert.ok(p.t.length <= (p.rasm ? 1024 : 4096));
     // ertalabki kurs

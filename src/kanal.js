@@ -37,7 +37,9 @@ export async function kanalUla(env, tg, odam, matn) {
 }
 // /post video: tayyor video, muqovasi bilan. Matndagi havola ham kanaldan kelganlarni sanaydi
 const VIDEO = { f: 'tanga-2', sek: 39, t: "Oyligingiz gapira olganida, nima derdi? 😅\n\nPulingizni 3 qadamda ushlang:\n\n1️⃣ Tagidagi tugma bilan botni oching va Start ni bosing\n2️⃣ Qancha pulingiz borligini yozing: 2 mln\n3️⃣ Har xarajatni yozing yoki ovozda ayting: kofe 15 ming\n\nQolganini bot o'zi hisoblaydi. Bepul 👇" };
-async function videoKorsat(env, tg, odam, asos) {
+// /post yangiyil: bayram videosi
+const YANGI_YIL = { f: 'yangiyil', sek: 22, t: "Yangi yilingiz muborak! 🎄\n\nYana «bu yil pul yig'aman» deysizmi? 😅 Fevralda unutib qo'ymang.\n\n🎯 Botga yozing: «telefon uchun 5 mln yig'moqchiman». Qancha yig'ilgani va qancha qolganini o'zi hisoblab boradi.\n\n2027-yil pulingiz o'zingizda qolsin! Bepul 👇" };
+async function videoKorsat(env, tg, odam, asos, VIDEO) {
   const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: VIDEO.sek, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
   let j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${VIDEO.f}.jpg` });
   if (!j.ok) j = await tg(env, 'sendVideo', d);
@@ -51,7 +53,8 @@ export async function postKorsat(env, tg, odam, matn, asos) {
   if (/^\/post(@\w+)?\s+boshidan$/i.test(matn.trim())) { await boshidan(env); matn = '/post'; }
   const k = await ol(env), yoz = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, ...q });
   if (!k) { await yoz(YORIQ); return true; }
-  if (/^\/post(@\w+)?\s+video$/i.test(matn.trim())) { await videoKorsat(env, tg, odam, asos); return true; }
+  const vid = matn.trim().match(/^\/post(?:@\w+)?\s+(video|yangi\s?yil)$/i)?.[1];
+  if (vid) { await videoKorsat(env, tg, odam, asos, /^video$/i.test(vid) ? VIDEO : YANGI_YIL); return true; }
   const ozi = matn.replace(/^\/post(@\w+)?/, '').trim(), p = ozi ? { t: ozi } : POSTLAR[k.n];
   if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni.", { reply_markup: { inline_keyboard: [QAYT] } }); return true; }
   if (!ozi && !k.s) {
