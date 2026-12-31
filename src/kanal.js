@@ -38,7 +38,7 @@ export async function kanalUla(env, tg, odam, matn) {
 // /post video: tayyor video, muqovasi bilan. Matndagi havola ham kanaldan kelganlarni sanaydi
 const VIDEO = { f: 'tanga-2', sek: 39, t: "Oyligingiz gapira olganida, nima derdi? 😅\n\nPulingizni 3 qadamda ushlang:\n\n1️⃣ Tagidagi tugma bilan botni oching va Start ni bosing\n2️⃣ Qancha pulingiz borligini yozing: 2 mln\n3️⃣ Har xarajatni yozing yoki ovozda ayting: kofe 15 ming\n\nQolganini bot o'zi hisoblaydi. Bepul 👇" };
 // /post yangiyil: bayram videosi
-const YANGI_YIL = { f: 'yangiyil', sek: 22, t: "Yangi yilingiz muborak! 🎄\n\nYana «bu yil pul yig'aman» deysizmi? 😅 Fevralda unutib qo'ymang.\n\n🎯 Botga yozing: «telefon uchun 5 mln yig'moqchiman». Qancha yig'ilgani va qancha qolganini o'zi hisoblab boradi.\n\n2027-yil pulingiz o'zingizda qolsin! Bepul 👇" };
+const YANGI_YIL = { f: 'yangiyil-2', sek: 17, t: "Yangi yilingiz muborak! 🎄\n\nYana «bu yil pul yig'aman» deysizmi? 😅 Fevralda unutib qo'ymang.\n\n🎯 Botga yozing: «telefon uchun 5 mln yig'moqchiman». Qancha yig'ilgani va qancha qolganini o'zi hisoblab boradi.\n\n2027-yil pulingiz o'zingizda qolsin! Bepul 👇" };
 async function videoKorsat(env, tg, odam, asos, VIDEO) {
   const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: VIDEO.sek, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
   let j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${VIDEO.f}.jpg` });
