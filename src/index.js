@@ -5,7 +5,7 @@ import { limitTahlil, takrorTahlil, oyKuni, keyingiOy } from './reja.js';
 import { excel } from './excel.js';
 import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
-import { statistika, dostHavola, dostKeldi, aloqa, aloqaSor } from './egasi.js';
+import { statistika, dostHavola, dostKeldi, manbaYoz, aloqa, aloqaSor } from './egasi.js';
 import { kursOl, kursMatn, somda, tongMatn, boshqaKurs } from './kurs.js';
 import { YIGINDI, balansOl, pulYoz } from './hisob.js';
 import { kursXabarTahlil, maqsadGap, maqsadlar, maqsadQator, maqsadRoyxat, maqsadTugma, summaTugma, muddatTugma, maqsadQosh, gNom } from './maqsad.js';
@@ -20,7 +20,7 @@ class Xato extends Error { constructor(status, m) { super(m); this.status = stat
 
 // --- baza ---
 // Jadvallar o'zgarsa SXEMA oshiriladi. D1 bepul tarifida bir ishga tushishda 50 ta so'rov, shuning uchun har safar yaratmaymiz.
-const SXEMA = '5';
+const SXEMA = '6';
 let tayyor;
 const baza = env => tayyor ??= (async () => {
   const bor = await env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='sxema'").first().catch(() => null);
@@ -29,6 +29,7 @@ const baza = env => tayyor ??= (async () => {
 // p - valyuta: '' so'm (s butun so'm), 'usd' dollar (s sentda). Yozuv valyutasi keyin o'zgarmaydi. holat.bu - boshlang'ich dollar.
 const USTUN = ["yozuv ADD COLUMN p TEXT NOT NULL DEFAULT ''", "qarz ADD COLUMN p TEXT NOT NULL DEFAULT ''", "takror ADD COLUMN p TEXT NOT NULL DEFAULT ''", 'holat ADD COLUMN bu INTEGER NOT NULL DEFAULT 0',
   'yozuv ADD COLUMN a INTEGER NOT NULL DEFAULT 0', "hafta ADD COLUMN oy TEXT NOT NULL DEFAULT ''",
+  "odam ADD COLUMN m TEXT NOT NULL DEFAULT ''",   // qaysi sahifadan kelgan: ?start=instagram, kanal...
   'hafta ADD COLUMN kn INTEGER NOT NULL DEFAULT 1', "hafta ADD COLUMN kd TEXT NOT NULL DEFAULT ''",   // kn - ertalabki kurs yoqilganmi, kd - qaysi sananing kursi aytilgan
   'oila ADD COLUMN s INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN u INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN q INTEGER NOT NULL DEFAULT 0'];   // src/oila.js, ulushlar   // a - yozuvni kim yozgan (oilaviy hisobda), 0 - hisob egasi
 // Bot xabaridan olingan id'lar endi "tg<xabar>m<odam>": oilaviy hisobda ikki odamning xabar raqami bir xil bo'lsa ham yozuvlar aralashmaydi.
@@ -616,7 +617,7 @@ async function xabar(xom, x, asos) {
     await yoz(`🎙 «${matn.slice(0, 1000)}»`);
   }
   if (!matn) return yoz(m.matnKerak);
-  if (b === '/start' && yangiOdam) await dostKeldi(env, tg, kim, matn);
+  if (b === '/start' && yangiOdam) { await dostKeldi(env, tg, kim, matn); await manbaYoz(env, kim, matn); }
   const taklif = b === '/start' && await oilaTaklif(m, env, kim, matn);
   if (taklif) return yoz(taklif.text, taklif.tugma && { reply_markup: taklif.tugma });
   if (b === '/start' || b === '/til') return yoz("Tilni tanlang 👇\nВыберите язык 👇", { reply_markup: TIL_TUGMA });

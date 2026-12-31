@@ -16,6 +16,7 @@ export async function statistika(env, odam) {
       (SELECT SUM(bugun) FROM f) yozuv, (SELECT SUM(n) FROM ovoz WHERE d=?1) ovoz, (SELECT COUNT(*) FROM til WHERE t='ru') ru,
       (SELECT COUNT(*) FROM odam WHERE qoshildi<?2) eski, (SELECT COUNT(*) FROM odam JOIN f ON f.odam=odam.id WHERE qoshildi<?2 AND f.v>=?4) qolgan,
       (SELECT COUNT(*) FROM taklif) dost, (SELECT COUNT(DISTINCT kim) FROM taklif) chaqirgan, (SELECT COUNT(DISTINCT hisob) FROM oila) oila, (SELECT COUNT(DISTINCT odam) FROM maqsad WHERE o=0) maqsad`).bind(b, kun(6), v(0), v(6), v(29)).first();
+  const { results: mb } = await env.DB.prepare("SELECT m, COUNT(*) n, SUM(id IN (SELECT CASE a WHEN 0 THEN odam ELSE a END FROM yozuv WHERE o=0)) f FROM odam WHERE m<>'' GROUP BY m ORDER BY n DESC").all();
   return `📊 Statistika, ${b.split('-').reverse().join('.')}
 
 👥 Jami odam: ${son(s.jami)}
@@ -35,7 +36,16 @@ ${s.jami < 100 ? `🚀 Pullik qismgacha: ${100 - s.jami} odam qoldi (reja 100)` 
 
 🔁 Qaytganlar: ${s.eski ? `bir haftadan oldin kelgan ${son(s.eski)} odamdan ${son(s.qolgan)} tasi shu hafta yozdi (${Math.round(100 * s.qolgan / s.eski)}%)` : "hali bir hafta o'tmagan"}
 
-🎁 Do'st taklifi bilan kelgan: ${son(s.dost)} (${son(s.chaqirgan)} kishi chaqirgan)`;
+🎁 Do'st taklifi bilan kelgan: ${son(s.dost)} (${son(s.chaqirgan)} kishi chaqirgan)
+
+📣 Qayerdan kelgan${mb.length ? mb.map(x => `\n• ${MANBA[x.m] || x.m}: ${son(x.n)}, yozuv qilgan: ${son(x.f)}`).join('') : ': hali maxsus havoladan hech kim kelmagan'}`;
+}
+
+// Reklama manbalari: t.me/<bot>?start=instagram. Faqat shu ro'yxatdagilar sanaladi
+const MANBA = { instagram: 'Instagram', reels: 'Instagram Reels', tiktok: 'TikTok', kanal: 'Telegram kanal', guruh: 'Guruhlar', reklama: 'Reklama' };
+export async function manbaYoz(env, odam, matn) {
+  const k = matn.match(/^\/start(?:@\w+)? ([a-z]{4,10})$/)?.[1];
+  if (k && Object.hasOwn(MANBA, k)) await env.DB.prepare('UPDATE odam SET m=? WHERE id=?').bind(k, odam).run();
 }
 
 // --- do'st taklif qilish --- Havolada Telegram raqami emas, tasodifiy kod turadi
