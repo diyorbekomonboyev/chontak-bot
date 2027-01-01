@@ -45,7 +45,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /yakun – oy yakuni va rasmi
 /maqsad – maqsad uchun pul yig'ish
 /oila – oilaviy umumiy hisob
-/limit – oylik limitlar
+/limit – kunlik va oylik limit
 /takror – har oygi to'lovlar
 /qarz – qarzlar ro'yxati
 /excel – yozuvlarni Excel qilib olish
@@ -61,7 +61,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   balansSor: "💰 Hozir qancha pulingiz bor? Naqd va kartadagisini qo'shib yozing, masalan: 2 mln",
   balansBir: b => `Hisobingizda ${b} ko'rinyapti, lekin boshida qancha pulingiz borligini bilmayman.`,
   balansKichik: n => `${n} so'mmi yoki ${n} mingmi? Aniq qilib yozing, masalan: ${n || 500} ming`,
-  maslahat: { 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln", 35: "💡 Biror narsaga pul yig'yapsizmi? Shunday yozing: telefon uchun 5 mln yig'moqchiman", 45: '💡 Oilangiz bilan bitta hisobga yozsangiz ham bo\'ladi: /oila' },
+  maslahat: { 4: "💡 Kuniga qancha sarflashni belgilab qo'ying, qolganini har kuni o'zim hisoblayman. Shunday yozing: kunlik limit 100 ming", 1: "💡 Ovozda aytsangiz ham bo'ladi. Bir xabarda bir nechtasini yozish mumkin: non 8000, taksi 20 ming", 5: "💡 Qarzni ham yozib boraman: Olimga 500 ming qarz berdim, 15-yanvargacha", 7: "💡 Dollaringiz bo'lsa, alohida yuritaman. Shunday yozing: balans 100 dollar", 10: "💡 Pul nimaga ketganini ko'rish: /oy yoki ilovadagi Hisobot", 15: "💡 Ko'p sarflab qo'ymaslik uchun limit qo'ying: ovqatga limit 1 mln", 25: "💡 Har oygi to'lovlarni o'zim so'rab turaman: har oy 5-sanada ijara 2 mln", 35: "💡 Biror narsaga pul yig'yapsizmi? Shunday yozing: telefon uchun 5 mln yig'moqchiman", 45: '💡 Oilangiz bilan bitta hisobga yozsangiz ham bo\'ladi: /oila' },
   kurs: { bir: '1 dollar', mb: 'Markaziy bank kursi', zaxira: "Xalqaro bozor kursi (Markaziy bank hozir javob bermadi)", farq: "Bank va ayirboshlash shoxobchalarida biroz farq qiladi.", jami: "Hammasi so'mda", yoq: "Kursni hozir ololmadim. Birozdan keyin qayta urinib ko'ring." },
   ayir: { taklif: (k, s) => `Yoki bugungi kurs (${k}) bo'yicha ${s} deb yozaymi?`, sotildi: u => `${u} sotildi`, olindi: u => `${u} sotib olindi`, kurs: 'Kurs', som: "Necha so'mga ekanini ham yozing, shunda ikkala hisobingiz to'g'ri chiqadi. Masalan: 100 dollar sotdim 1 260 000 so'mga", xatoKurs: "Kurs g'alati chiqdi, hech narsa yozmadim. Summani tekshirib qayta yozing. Masalan: 100 dollar sotdim 1 260 000 so'mga" },
   maqsad: {
@@ -107,8 +107,12 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
   kirim: '🟢 Kirim', chiqim: '🔴 Chiqim', bugun: 'Bugun', oy: 'Shu oy', yozuvYoq: "Hali yozuv yo'q.", ochildi: "O'chirildi",
   hafta: { shu: 'Shu hafta', otgan: "O'tgan hafta", kop: s => `undan oldingi haftadan ${s} ko'p`, kam: s => `undan oldingi haftadan ${s} kam`, teng: 'undan oldingi hafta bilan bir xil', eng: "Eng ko'pi", bor: '🔔 Haftalik xulosa yoqildi. Har dushanba yuboraman.', yoq: "🔕 Haftalik xulosa o'chirildi. Ko'rish uchun: /hafta" },
   limit: {
-    sar: '🎯 Shu oygi limitlar', jami: 'Hamma chiqim', qoldi: s => `${s} qoldi`, oshdi: s => `${s} oshib ketdi`, qoyildi: "🎯 Limit qo'yildi", aytaman: '80 foizga yetganda ogohlantiraman.', ochdi: k => `🎯 Limit o'chirildi: ${k}`, topilmadi: k => `Bunday limit yo'q: ${k}`,
-    yoq: "🎯 Hali limit yo'q.\n\nBir oyda bir narsaga qancha sarflashni belgilang, yaqinlashsangiz ogohlantiraman. Shunday yozing:\n• ovqatga limit 1 mln\n• oylik limit 5 mln", qaysi: 'Nimaga limit qo\'yamiz?', qancha: k => `${k}: bir oyga qancha?\nBoshqa summa bo'lsa, shunday yozing: ${k.toLowerCase()} limit 750 ming`,
+    kunlik: 'Kunlik limit', almash: "✏️ O'zgartirish", kunAytaman: "Har kuni o'zim hisoblab boraman: har xarajatdan keyin bugun yana qancha sarflasangiz bo'lishini aytaman. Ertaga yana noldan boshlanadi.",
+    kunQoldi: s => `📅 Bugun yana ${s} sarflasangiz bo'ladi`, kunOshdi: s => `🔴 Bugungi limitdan ${s} oshib ketdi`, kunTugadi: '🔴 Bugungi limit tugadi', kunKat: "Kunlik limit hamma chiqimga bitta bo'ladi. Masalan: kunlik limit 100 ming. Bitta narsaga oylik limit qo'ysangiz bo'ladi: ovqatga limit 1 mln",
+    kunTaklif: o => `💡 Kuniga taxminan ${o.x} sarflasangiz, pulingiz oy oxirigacha yetadi.\n\n👛 Balans: ${o.s}${o.t ? `\n🔁 Shu oygi to'lovlar: −${o.t}` : ''}\n📅 Oy oxirigacha: ${o.n} kun`, kunQancha: "Kunlik limit qancha bo'lsin? Bir marta qo'yasiz, har kuni o'zim hisoblayman.\n\nTugmani bosing yoki yozing: kunlik limit 120 ming",
+    kunYakun: (b, s, f, osh) => osh ? `🌙 Bugun ${b} sarfladingiz, limit ${s} edi. ${f} oshib ketdi.\n\nErtaga yangi kun, yana noldan boshlaymiz 💪` : `🌙 Bugun ${b} sarfladingiz, limit ${s} edi. ${f} tejab qoldingiz! 👏`,
+    sar: '🎯 Limitlar', jami: 'Hamma chiqim', qoldi: s => `${s} qoldi`, oshdi: s => `${s} oshib ketdi`, qoyildi: "🎯 Limit qo'yildi", aytaman: '80 foizga yetganda ogohlantiraman.', ochdi: k => `🎯 Limit o'chirildi: ${k}`, topilmadi: k => `Bunday limit yo'q: ${k}`,
+    yoq: "🎯 Hali limit yo'q.\n\nBir kunda yoki bir oyda qancha sarflashni belgilang, qolganini o'zim hisoblab, ogohlantirib turaman. Shunday yozing:\n• kunlik limit 100 ming\n• ovqatga limit 1 mln\n• oylik limit 5 mln", qaysi: 'Nimaga limit qo\'yamiz?', qancha: k => `${k}: bir oyga qancha?\nBoshqa summa bo'lsa, shunday yozing: ${k.toLowerCase()} limit 750 ming`,
     kat: "Qaysi kategoriya ekanini tushunmadim. Shunday yozing: ovqatga limit 1 mln. Yoki tugmadan tanlang:", summa: "Summani ham yozing. Masalan: ovqatga limit 1 mln", dollar: "Limit hozircha faqat so'mda bo'ladi. Masalan: ovqatga limit 1 mln", yaqin: (k, f) => `⚠️ ${k}: oylik limitning ${f} foizi ishlatildi`, tugadi: k => `🔴 ${k}: oylik limitdan oshdi`, toldi: k => `🔴 ${k}: oylik limit tugadi`,
     qosh: "➕ Limit qo'yish", och: k => `✕ ${k}` },
   takror: {
@@ -153,7 +157,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot egasi Telegram'dagi ismingizni ko'radi, summalaringiz unga ko'rsatilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
   aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
     kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Oylik limitlar', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Boshidan boshlash, o'chirish" },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Kunlik va oylik limit', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Boshidan boshlash, o'chirish" },
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -188,7 +192,7 @@ const ru = {
 /yakun – итоги месяца и картинка
 /maqsad – копить на цель
 /oila – общий счёт для семьи
-/limit – лимиты на месяц
+/limit – лимиты на день и месяц
 /takror – ежемесячные платежи
 /qarz – список долгов
 /excel – выгрузить записи в Excel
@@ -204,7 +208,7 @@ const ru = {
   balansSor: '💰 Сколько у вас сейчас денег? Сложите наличные и карту и напишите, например: 2 млн',
   balansBir: b => `Сейчас на счету ${b}, но я не знаю, сколько денег у вас было вначале.`,
   balansKichik: n => `${n} сум или ${n} тысяч? Напишите точнее, например: ${n || 500} тысяч`,
-  maslahat: { 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн', 35: '💡 Копите на что-то? Напишите: хочу накопить 5 млн на телефон', 45: '💡 Можно вести один счёт всей семьёй: /oila' },
+  maslahat: { 4: '💡 Задайте, сколько тратить в день, и я буду считать остаток каждый день. Напишите так: лимит на день 100 тысяч', 1: '💡 Можно и голосом. В одном сообщении можно написать несколько трат: хлеб 8000, такси 20 тысяч', 5: '💡 Долги я тоже записываю: дал Олиму в долг 500 тысяч до 15 января', 7: '💡 Если есть доллары, веду их отдельно. Напишите: баланс 100 долларов', 10: '💡 Посмотреть, на что ушли деньги: /oy или «Отчёт» в приложении', 15: '💡 Чтобы не потратить лишнего, поставьте лимит: лимит на еду 1 млн', 25: '💡 О ежемесячных платежах спрошу сам: каждый месяц 5 числа аренда 2 млн', 35: '💡 Копите на что-то? Напишите: хочу накопить 5 млн на телефон', 45: '💡 Можно вести один счёт всей семьёй: /oila' },
   kurs: { bir: '1 доллар', mb: 'Курс Центрального банка', zaxira: 'Международный рыночный курс (Центробанк сейчас не ответил)', farq: 'В банках и обменниках курс немного отличается.', jami: 'Всего в сумах', yoq: 'Не удалось получить курс. Попробуйте чуть позже.' },
   ayir: { taklif: (k, s) => `Или записать по сегодняшнему курсу (${k}): ${s}?`, sotildi: u => `Продано ${u}`, olindi: u => `Куплено ${u}`, kurs: 'Курс', som: 'Напишите и сумму в сумах, чтобы оба счёта сошлись. Например: продал 100 долларов за 1 260 000 сум', xatoKurs: 'Курс получился странным, ничего не записал. Проверьте сумму и напишите ещё раз. Например: продал 100 долларов за 1 260 000 сум' },
   maqsad: {
@@ -250,8 +254,12 @@ const ru = {
   kirim: '🟢 Доход', chiqim: '🔴 Расход', bugun: 'Сегодня', oy: 'Этот месяц', yozuvYoq: 'Записей пока нет.', ochildi: 'Удалено',
   hafta: { shu: 'Эта неделя', otgan: 'Прошлая неделя', kop: s => `на ${s} больше, чем неделей раньше`, kam: s => `на ${s} меньше, чем неделей раньше`, teng: 'столько же, сколько неделей раньше', eng: 'Больше всего', bor: '🔔 Итоги недели включены. Буду присылать по понедельникам.', yoq: '🔕 Итоги недели выключены. Посмотреть самому: /hafta' },
   limit: {
-    sar: '🎯 Лимиты на этот месяц', jami: 'Все расходы', qoldi: s => `осталось ${s}`, oshdi: s => `превышение ${s}`, qoyildi: '🎯 Лимит установлен', aytaman: 'Предупрежу, когда потратите 80 процентов.', ochdi: k => `🎯 Лимит удалён: ${k}`, topilmadi: k => `Такого лимита нет: ${k}`,
-    yoq: '🎯 Лимитов пока нет.\n\nУкажите, сколько готовы тратить в месяц, и я предупрежу, когда сумма будет близко. Напишите так:\n• лимит на еду 1 млн\n• общий лимит 5 млн', qaysi: 'На что поставить лимит?', qancha: k => `${k}: сколько на месяц?\nДругую сумму напишите так: лимит ${k.toLowerCase()} 750 тысяч`,
+    kunlik: 'Лимит на день', almash: '✏️ Изменить', kunAytaman: 'Каждый день считаю сам: после каждой траты скажу, сколько ещё можно потратить сегодня. Завтра отсчёт начнётся заново.',
+    kunQoldi: s => `📅 Сегодня можно потратить ещё ${s}`, kunOshdi: s => `🔴 Лимит на сегодня превышен на ${s}`, kunTugadi: '🔴 Лимит на сегодня исчерпан', kunKat: 'Дневной лимит один на все расходы. Например: лимит на день 100 тысяч. На одну категорию можно поставить лимит на месяц: лимит на еду 1 млн',
+    kunTaklif: o => `💡 Если тратить примерно ${o.x} в день, денег хватит до конца месяца.\n\n👛 Баланс: ${o.s}${o.t ? `\n🔁 Платежи в этом месяце: −${o.t}` : ''}\n📅 До конца месяца дней: ${o.n}`, kunQancha: 'Какой лимит на день? Ставите один раз, дальше я считаю каждый день сам.\n\nНажмите кнопку или напишите: лимит на день 120 тысяч',
+    kunYakun: (b, s, f, osh) => osh ? `🌙 Сегодня потрачено ${b} при лимите ${s}. Превышение ${f}.\n\nЗавтра новый день, начнём заново 💪` : `🌙 Сегодня потрачено ${b} при лимите ${s}. Сэкономлено ${f}! 👏`,
+    sar: '🎯 Лимиты', jami: 'Все расходы', qoldi: s => `осталось ${s}`, oshdi: s => `превышение ${s}`, qoyildi: '🎯 Лимит установлен', aytaman: 'Предупрежу, когда потратите 80 процентов.', ochdi: k => `🎯 Лимит удалён: ${k}`, topilmadi: k => `Такого лимита нет: ${k}`,
+    yoq: '🎯 Лимитов пока нет.\n\nУкажите, сколько готовы тратить в день или в месяц, и я предупрежу, когда сумма будет близко. Напишите так:\n• лимит на день 100 тысяч\n• лимит на еду 1 млн\n• общий лимит 5 млн', qaysi: 'На что поставить лимит?', qancha: k => `${k}: сколько на месяц?\nДругую сумму напишите так: лимит ${k.toLowerCase()} 750 тысяч`,
     kat: 'Не понял категорию. Напишите так: лимит на еду 1 млн. Или выберите кнопкой:', summa: 'Напишите и сумму. Например: лимит на еду 1 млн', dollar: 'Лимит пока можно поставить только в сумах. Например: лимит на еду 1 млн', yaqin: (k, f) => `⚠️ ${k}: потрачено ${f}% лимита на месяц`, tugadi: k => `🔴 ${k}: лимит на месяц превышен`, toldi: k => `🔴 ${k}: лимит на месяц исчерпан`,
     qosh: '➕ Поставить лимит', och: k => `✕ ${k}` },
   takror: {
@@ -296,7 +304,7 @@ const ru = {
     matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Владелец бота видит ваше имя в Telegram, суммы ему не показываются.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
   aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
     kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Начать сначала, удалить' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на день и месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Начать сначала, удалить' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

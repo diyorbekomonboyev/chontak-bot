@@ -23,6 +23,7 @@ export const POSTLAR = [
 export const YANGILIK = [
   { rasm: 'yangi-milliy.jpg', t: "🇺🇿 Yangilik: ilova endi milliy ko'rinishda!\n\n🕌 Registon, Xiva, Buxoro va Go'ri Amir manzaralari\n🎨 9 xil rang, qorong'i yoki oq fonda\n🪙 Do'ppili tanga bugun qancha sarflaganingizni aytadi\n📊 Oxirgi 7 kunlik xarajat ustunlarda\n\nIlovani oching, tepadagi 🎨 palitrani bosing va rangingizni tanlang. Sizga qaysi biri yoqdi? 👇" },
   { video: 'nega', sek: 21, t: "❓ Bu bot nimaga kerak?\n\nKecha cho'ntakda 200 ming bor edi, bugun 40 ming. Qolgani nimaga ketganini eslay olasizmi? 🤔\n\nBot shuni eslab qoladi: nima olganingizni yozasiz yoki aytasiz, qancha ketib, qancha qolganini o'zi hisoblaydi. Bergan qarzingizni ham eslatadi.\n\nBepul, sinab ko'ring 👇" },
+  { t: "📅 Yangilik: kunlik limit!\n\nBotga bir marta yozasiz: «kunlik limit 100 ming». Keyin har xarajatdan so'ng bot aytadi: «Bugun yana 65 000 so'm sarflasangiz bo'ladi».\n\n🔴 Oshib ketsa, ogohlantiradi\n🌙 Kechqurun qancha tejaganingizni aytadi\n🔄 Ertaga yana noldan boshlanadi\n\nQancha qo'yishni bilmasangiz, botdan so'rang: «bugun qancha sarflasam bo'ladi?» 👇" },
 ];
 // Yonga suriladigan post (Bot API rich message, tg-slideshow): kanalning birinchi, qadab qo'yiladigan posti
 const SLAYD = 7;

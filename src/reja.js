@@ -1,4 +1,4 @@
-// Oylik limit ("ovqatga limit 1 mln") va takroriy to'lov ("har oy 5-sanada ijara 2 mln") gaplarini tushunadi.
+// Kunlik limit ("kunlik limit 100 ming", k='kun'), oylik limit ("ovqatga limit 1 mln") va takroriy to'lov ("har oy 5-sanada ijara 2 mln") gaplarini tushunadi.
 import Tahlil from '../public/tahlil.js';
 const toza = s => s.replace(/[ʻʼ‘’`´]/g, "'").replace(/\s+/g, ' ').trim();
 const sozlar = s => s.toLowerCase().replaceAll("'", '').replaceAll('ё', 'е').match(/\p{L}+/gu) || [];
@@ -7,15 +7,19 @@ const sozlar = s => s.toLowerCase().replaceAll("'", '').replaceAll('ё', 'е').m
 const NOM = [['bozor', /^(oziq|продукт)/], ['ovqat', /^(ovqat|еда|еду|еды|питани)/], ['transport', /^(transport|транспорт)/], ['uy', /^(uy|uyga|kommunal\p{L}*|дом|коммунал\p{L}*)$/u], ['aloqa', /^(aloqa|internet|связь|связи|интернет)/],
   ['salomatlik', /^(salomat|sogliq|здоров)/], ['kiyim', /^(kiyim|одежд)/], ['talim', /^(talim|oqish|учеб)/], ['kongil', /^(kongil|развлеч)/], ['goza', /^(gozal|sport|красот|спорт)/], ['sovga', /^(sovga|oila|подар|семь)/], ['boshqa', /^(boshqa|друго|прочее)/]];
 const JAMI = /^(oylik|oyiga|oyga|oy|bir|bu|shu|jami|umumiy|hamma|hammasiga|xarajat|xarajatlar|xarajatga|chiqim|chiqimga|uchun|qoy|qoying|menga|месяц|месячный|общий|всего|на|в|за|расход|расходы|все|поставь|установи|мне)$/;
-/** null | {royxat} | {xato:'kat'|'summa'|'kichik', son} | {ochir:k} | {k, s}; k='jami' - hamma chiqimga */
+const KUNLIK = /(?<!\p{L})(?:kunlik|kuniga|кунлик|кунига|(?:на|в)\s+день|дневн\p{L}*|ежедневн\p{L}*)(?!\p{L})/giu;
+// "Bugun qancha sarflasam bo'ladi?"
+const SAVOL = /(?:qancha|necha)[^\d]*(?:sarfla|ishlat|xarajat)\p{L}*[^\d]*(?:bo'l|mumkin|bolad)|(?:қанча|неча)[^\d]*(?:сарфла|ишлат)|сколько[^\d]*(?:можно|могу)[^\d]*(?:потрат|трат)|сколько[^\d]*(?:потрат|трат)\p{L}*[^\d]*(?:можно|могу)/iu;
+/** null | {kun} - kunlik limitni so'raydi | {royxat} | {xato:'kat'|'summa'|'kichik', son} | {ochir:k} | {k, s}; k='jami' - hamma chiqimga */
 export function limitTahlil(xom, til) {
   const t = toza(xom), LIMIT = /(?<!\p{L})(?:limit|лимит)\p{L}*/giu;
+  if (SAVOL.test(t)) return { kun: true };
   if (!t.match(LIMIT)) return null;
-  const q = t.replace(LIMIT, ' ').replace(/^[\s:/]+/, '').trim(), soz = sozlar(q);
-  if (!soz.length && !/\d/.test(q)) return { royxat: true };
+  const kunlik = t.match(KUNLIK), q = t.replace(LIMIT, ' ').replace(KUNLIK, ' ').replace(/^[\s:/]+/, '').trim(), soz = sozlar(q);
+  if (!soz.length && !/\d/.test(q)) return kunlik ? { kun: true } : { royxat: true };
   let k = NOM.find(([, r]) => soz.some(x => r.test(x)))?.[0];
   const n = Tahlil.tahlil(q, til);
-  if (soz.some(x => /^(ochir|olib|bekor|kerakmas|удал|убер|убр|отмен)/.test(x))) return { ochir: k || lugatdan(q, til) || 'jami' };
+  if (soz.some(x => /^(ochir|olib|bekor|kerakmas|удал|убер|убр|отмен)/.test(x))) return { ochir: kunlik ? 'kun' : k || lugatdan(q, til) || 'jami' };
   if (n.xato === 'kichik') return { xato: 'kichik', son: n.son };
   if (n.xato || n.yozuvlar.length !== 1) return { xato: 'summa' };
   const y = n.yozuvlar[0];
@@ -23,6 +27,7 @@ export function limitTahlil(xom, til) {
   if (y.summa < 1000) return { xato: 'kichik', son: y.summa };
   if (!k && sozlar(y.izoh).every(x => JAMI.test(x))) k = 'jami';
   k ||= y.tur === 'chiqim' && !['boshqa', 'qarz'].includes(y.kategoriya) && y.kategoriya;
+  if (kunlik) return k && k !== 'jami' ? { xato: 'kunKat' } : { k: 'kun', s: y.summa };
   return k ? { k, s: y.summa } : { xato: 'kat' };
 }
 const lugatdan = (q, til) => { const y = Tahlil.tahlil(q + (til === 'ru' ? ' 5 тысяч' : ' 5 ming'), til).yozuvlar[0]; return y && !['boshqa', 'boshqa_kirim', 'oylik', 'savdo', 'qarz'].includes(y.kategoriya) && y.kategoriya; };

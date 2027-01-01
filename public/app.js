@@ -114,16 +114,18 @@ function gaplar(h, kunlik) {
   if (!h.length) return [[0, T('Assalomu alaykum! Men tangaman. Birinchi xarajatingizni pastga yozing.')]];
   const g = {}; for (const v of c) g[v.k] = (g[v.k] || 0) + v.s;
   const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0], b = kunlik.at(-1).s;
-  return [b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
+  const L = window.KUNLIK;
+  return [L ? b > L ? [2, T('Bugungi limitdan {s} oshib ketdi.', { s: pul(b - L) })] : [b > .8 * L ? 1 : 0, T("Bugun yana {s} sarflasangiz bo'ladi.", { s: pul(L - b) })] : b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
     k && j > k ? [2, T("Ehtiyot bo'ling! Bu oy chiqim kirimdan {s} ko'p.", { s: pul(j - k) })] : k > j && j ? [0, T("Bu oy kirimdan {s} yoningizda qoldi. Zo'r!", { s: pul(k - j) })] : null,
     top && [1, T("Bu oy eng ko'p shunga ketdi: {k}, {s}.", { k: nomi(top[0]), s: pul(top[1]) })],
-    j && +o.slice(8) > 1 ? [0, T("Bu oy kuniga o'rtacha {s} sarflayapsiz.", { s: pul(Math.round(j / +o.slice(8))) })] : null].filter(Boolean);
+    j && +o.slice(8) > 1 ? [0, T("Bu oy kuniga o'rtacha {s} sarflayapsiz.", { s: pul(Math.round(j / +o.slice(8))) })] : null,
+    L ? null : [0, T('Kunlik limit qo\'ying, har kuni o\'zim hisoblayman. Pastga yozing: kunlik limit 100 ming')]].filter(Boolean);
 }
 function haftaChiz(h = hammasi()) {
   const k = Array.from({ length: 7 }, (_, i) => kunOldin(6 - i)).map(d => ({ d, s: h.reduce((a, v) => a + (v.d === d && v.t === 'chiqim' && !v.p && !['qarz', 'valyuta'].includes(v.k) ? v.s : 0), 0) }));
   const eng = Math.max(...k.map(x => x.s)), g = gaplar(h, k), [kayf, gap] = g[gapN % g.length], t = k.find(x => x.d === hkun), j = k.reduce((a, x) => a + x.s, 0);
   $('hafta').hidden = false;
-  $('hafta').innerHTML = `<button type="button" id="gap" aria-label="${esc(gap)}">${TANGA(kayf)}<span>${esc(gap)}</span></button>` + (eng ? `<p class="hs"><span>${t ? t.d === kunOldin(0) ? TR('Bugun') : t.d === kunOldin(1) ? TR('Kecha') : kunNomi(t.d) : TR('Oxirgi 7 kun')}</span><b>${pul(t ? t.s : j)}</b></p><div class="ust7">` +
+  $('hafta').innerHTML = `<button type="button" id="gap" aria-label="${esc(gap)}">${TANGA(kayf)}<span>${esc(gap)}</span></button>` + (window.KUNLIK ? `<p class="hs"><span>${TR('Kunlik limit')}</span><b>${pul(k[6].s)} / ${pul(KUNLIK)}</b></p><span class="yol" style="display:block;--c:${k[6].s > KUNLIK ? '#dd5247' : 'var(--m)'}"><i style="width:${Math.min(100, 100 * k[6].s / KUNLIK)}%"></i></span>` : '') + (eng ? `<p class="hs"><span>${t ? t.d === kunOldin(0) ? TR('Bugun') : t.d === kunOldin(1) ? TR('Kecha') : kunNomi(t.d) : TR('Oxirgi 7 kun')}</span><b>${pul(t ? t.s : j)}</b></p><div class="ust7">` +
     k.map(x => `<button type="button" data-kun="${x.d}" aria-pressed="${x.d === (hkun || kunOldin(0))}" aria-label="${kunNomi(x.d)}: ${pul(x.s)}"><i><u style="height:${Math.round(100 * x.s / eng)}%"></u></i>${HAFTA[new Date(x.d + 'T12:00').getDay()]}</button>`).join('') + '</div>' : '');
 }
 $('hafta').onclick = e => {

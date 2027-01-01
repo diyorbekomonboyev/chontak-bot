@@ -60,7 +60,7 @@ const jadvallar = env => [
   // mid - balans qilib olingan oxirgi xabar; esl, esl_d - kechki eslatma yoqilganmi va oxirgi kuni
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS holat(odam INTEGER PRIMARY KEY, b INTEGER NOT NULL DEFAULT 0, kut INTEGER NOT NULL DEFAULT 0, sorov INTEGER NOT NULL DEFAULT 0,
     mid INTEGER NOT NULL DEFAULT 0, esl INTEGER NOT NULL DEFAULT 1, esl_d TEXT NOT NULL DEFAULT '')`),
-  // chegara: oylik limit, k='jami' - hamma chiqim; x80, x100 - ogohlantirilgan oy
+  // chegara: oylik limit, k='jami' - hamma chiqim, k='kun' - kunlik limit; x80, x100 - ogohlantirilgan oy (kunlikda kun)
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS chegara(odam INTEGER NOT NULL, k TEXT NOT NULL, s INTEGER NOT NULL, x80 TEXT NOT NULL DEFAULT '', x100 TEXT NOT NULL DEFAULT '', PRIMARY KEY(odam, k)) WITHOUT ROWID`),
   // takror: har oygi to'lov; n - keyingi so'raladigan kun, oy - o'sha so'rov qaysi oyniki
   env.DB.prepare(`CREATE TABLE IF NOT EXISTS takror(odam INTEGER NOT NULL, id TEXT NOT NULL, t TEXT NOT NULL, s INTEGER NOT NULL, k TEXT NOT NULL, i TEXT NOT NULL, kun INTEGER NOT NULL, n TEXT NOT NULL, oy TEXT NOT NULL, PRIMARY KEY(odam, id)) WITHOUT ROWID`),
@@ -243,7 +243,7 @@ async function kechki(env) {
   const { results: r } = await env.DB.prepare(`SELECT o.id, (SELECT t FROM til WHERE odam=o.id) til FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN holat h ON h.odam=o.id
     WHERE COALESCE(h.esl, 1)=1 AND COALESCE(h.esl_d, '')<>?1 AND (o.qoshildi>=?2 OR EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?3))
       AND NOT EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?4) AND NOT EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs AND v>=?4) LIMIT 40`).bind(b, kun(7), hafta, bugun).all();
-  if (!r.length) return;
+  if (!r.length) return kunYakuni(env);
   await env.DB.prepare("INSERT INTO holat(odam, esl_d) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET esl_d=?1").bind(b, JSON.stringify(r.map(x => x.id))).run();
   await Promise.all(r.map(x => { const m = M[x.til] || M.uz; return tg(env, 'sendMessage', { chat_id: x.id, text: m.kechki, reply_markup: eslTugma(m, true) }).catch(e => console.log('kechki', e.name)); }));
 }
@@ -331,32 +331,54 @@ async function kursAyt(env) {
 }
 
 // --- oylik limit ---
-const limitNomi = (m, k) => k === 'jami' ? m.limit.jami : m.nomi(k);
+const davr = k => k === 'kun' ? kun() : kun().slice(0, 7);
+const limitNomi = (m, k) => k === 'kun' ? m.limit.kunlik : k === 'jami' ? m.limit.jami : m.nomi(k);
 // Qarzga berilgan va dollarga almashtirilgan pul sarf emas, limitga kirmaydi. Limit faqat so'mdagi chiqimga
-const limitlar = async (env, odam) => (await env.DB.prepare(`SELECT c.*, COALESCE((SELECT SUM(y.s) FROM yozuv y WHERE y.odam=c.odam AND y.o=0 AND y.t='chiqim' AND y.d>=?2 AND y.d<=?3 AND y.p='' AND y.k NOT IN ('qarz', 'valyuta') AND (c.k='jami' OR y.k=c.k)), 0) b
-  FROM chegara c WHERE c.odam=?1 ORDER BY c.k<>'jami', c.s DESC`).bind(odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31').all()).results;
+const limitlar = async (env, odam) => (await env.DB.prepare(`SELECT c.*, COALESCE((SELECT SUM(y.s) FROM yozuv y WHERE y.odam=c.odam AND y.o=0 AND y.t='chiqim' AND y.d>=?2 AND y.d<=?3 AND y.p='' AND y.k NOT IN ('qarz', 'valyuta') AND (c.k='jami' OR c.k='kun' AND y.d=?4 OR y.k=c.k)), 0) b
+  FROM chegara c WHERE c.odam=?1 ORDER BY c.k<>'kun', c.k<>'jami', c.s DESC`).bind(odam, kun().slice(0, 7) + '-01', kun().slice(0, 7) + '-31', kun()).all()).results;
 const limitQator = (m, c) => { const f = c.b / c.s, n = Math.min(10, Math.floor(f * 10)); return `${f >= 1 ? '🔴' : f >= .8 ? '🟡' : '🟢'} ${limitNomi(m, c.k)}: ${m.pul(c.b)} / ${m.pul(c.s)}\n${'▓'.repeat(n)}${'░'.repeat(10 - n)} ${c.b > c.s ? m.limit.oshdi(m.pul(c.b - c.s)) : m.limit.qoldi(m.pul(c.s - c.b))}`; };
 const limitRoyxat = (m, r) => ({ text: r.length ? `${m.limit.sar}\n\n${r.map(c => limitQator(m, c)).join('\n\n')}` : m.limit.yoq,
   tugma: { inline_keyboard: [[{ text: m.limit.qosh, callback_data: 'lk' }], ...r.map(c => [{ text: m.limit.och(limitNomi(m, c.k)), callback_data: 'lo:' + c.k }])] } });
-const limitKat = m => { const k = ['jami', ...Object.keys(KAT).filter(k => KAT[k][1] === 'chiqim')]; return { inline_keyboard: Array.from({ length: Math.ceil(k.length / 2) }, (_, i) => k.slice(2 * i, 2 * i + 2).map(x => ({ text: limitNomi(m, x), callback_data: 'ls:' + x }))) }; };
-const limitMi = k => k === 'jami' || Object.hasOwn(KAT, k) && KAT[k][1] === 'chiqim';
+const limitKat = m => { const k = ['kun', 'jami', ...Object.keys(KAT).filter(k => KAT[k][1] === 'chiqim')]; return { inline_keyboard: Array.from({ length: Math.ceil(k.length / 2) }, (_, i) => k.slice(2 * i, 2 * i + 2).map(x => ({ text: limitNomi(m, x), callback_data: 'ls:' + x }))) }; };
+const limitMi = k => k === 'jami' || k === 'kun' || Object.hasOwn(KAT, k) && KAT[k][1] === 'chiqim';
 async function limitQoy(m, env, odam, k, s) {
   await env.DB.prepare("INSERT INTO chegara(odam, k, s) VALUES(?1, ?2, ?3) ON CONFLICT(odam, k) DO UPDATE SET s=?3, x80='', x100=''").bind(odam, k, s).run();
-  const c = (await limitlar(env, odam)).find(c => c.k === k), oy = kun().slice(0, 7);
+  const c = (await limitlar(env, odam)).find(c => c.k === k), oy = davr(k);
   // holat shu javobda ko'rinib turibdi, o'zini darrov qayta ogohlantirmaymiz
   await env.DB.prepare('UPDATE chegara SET x80=?, x100=? WHERE odam=? AND k=?').bind(c.b >= .8 * s ? oy : '', c.b >= s ? oy : '', odam, k).run();
-  return { text: `${m.limit.qoyildi}\n\n${limitQator(m, c)}${c.b < .8 * s ? '\n\n' + m.limit.aytaman : ''}`, tugma: { inline_keyboard: [[{ text: m.limit.qosh, callback_data: 'lk' }, { text: m.t.ochir, callback_data: 'lo:' + k }]] } };
+  return { text: `${m.limit.qoyildi}\n\n${limitQator(m, c)}${k === 'kun' ? '\n\n' + m.limit.kunAytaman : c.b < .8 * s ? '\n\n' + m.limit.aytaman : ''}`, tugma: { inline_keyboard: [[{ text: m.limit.qosh, callback_data: 'lk' }, { text: m.t.ochir, callback_data: 'lo:' + k }]] } };
 }
 const limitOchir = async (m, env, odam, k) => (await env.DB.prepare('DELETE FROM chegara WHERE odam=? AND k=?').bind(odam, k).run()).meta.changes ? m.limit.ochdi(limitNomi(m, k)) : m.limit.topilmadi(limitNomi(m, k));
 /** Yangi chiqimdan keyin: 80% va 100% da oyiga bir martadan ogohlantiradi */
 async function limitTekshir(m, env, odam) {
-  const oy = kun().slice(0, 7);
   for (const c of await limitlar(env, odam)) {
-    const u = c.b >= c.s ? 'x100' : c.b >= .8 * c.s ? 'x80' : null;
+    const oy = davr(c.k), u = c.b >= c.s ? 'x100' : c.b >= .8 * c.s && c.k !== 'kun' ? 'x80' : null;   // kunlikda qoldiq har yozuvda ko'rinadi
     if (!u || c[u] === oy) continue;
     const { meta } = await env.DB.prepare(`UPDATE chegara SET x80=?1${u === 'x100' ? ', x100=?1' : ''} WHERE odam=?2 AND k=?3 AND ${u}<>?1`).bind(oy, odam, c.k).run();
-    if (meta.changes) await hammaga(env, tg, odam, m => { const nom = limitNomi(m, c.k); return { text: `${u === 'x80' ? m.limit.yaqin(nom, Math.floor(100 * c.b / c.s)) : c.b > c.s ? m.limit.tugadi(nom) : m.limit.toldi(nom)}\n\n${limitQator(m, c)}` }; });
+    if (meta.changes) await hammaga(env, tg, odam, m => { const nom = limitNomi(m, c.k); return { text: `${u === 'x80' ? m.limit.yaqin(nom, Math.floor(100 * c.b / c.s)) : c.k === 'kun' ? m.limit.kunTugadi : c.b > c.s ? m.limit.tugadi(nom) : m.limit.toldi(nom)}\n\n${limitQator(m, c)}` }; });
   }
+}
+
+// --- kunlik limit ---
+const KUN_SUMMA = [5, 10, 15, 20, 30, 50];   // o'n minglarda
+const kunQator = (m, c) => c.b > c.s ? m.limit.kunOshdi(m.pul(c.b - c.s)) : m.limit.kunQoldi(m.pul(c.s - c.b));
+/** Limit bor bo'lsa bugungi qoldiq, yo'q bo'lsa balansdan hisoblangan taklif */
+async function kunSavol(m, env, odam) {
+  const c = (await limitlar(env, odam)).find(c => c.k === 'kun');
+  if (c) return { text: `${kunQator(m, c)}\n\n${limitQator(m, c)}`, tugma: { inline_keyboard: [[{ text: m.limit.almash, callback_data: 'ls:kun' }, { text: m.t.ochir, callback_data: 'lo:kun' }]] } };
+  const b = kun(), oxir = oyKuni(b.slice(0, 7), 31), { s, t } = await env.DB.prepare(`SELECT COALESCE((SELECT b FROM holat WHERE odam=?1), 0) + ${YIGINDI('')} s, COALESCE((SELECT SUM(s) FROM takror WHERE odam=?1 AND t='chiqim' AND n<=?2), 0) t`).bind(odam, oxir).first();
+  const kunlar = +oxir.slice(8) - +b.slice(8) + 1, x = Math.floor((s - t) / kunlar / 5000) * 5000;
+  return { text: (x > 0 ? m.limit.kunTaklif({ x: m.pul(x), s: m.pul(s), t: t && m.pul(t), n: kunlar }) + '\n\n' : '') + m.limit.kunQancha, tugma: kunTugma(m) };
+}
+const kunTugma = m => ({ inline_keyboard: [0, 3].map(i => KUN_SUMMA.slice(i, i + 3).map(s => ({ text: m.pul(s * 1e4), callback_data: 'ls:kun:' + s }))) });
+/** Kechqurun: bugun yozuv qilgan va kunlik limiti borlarga qisqa natija. Kechki eslatma bilan bitta sozlama */
+async function kunYakuni(env) {
+  const b = kun(), { results: r } = await env.DB.prepare(`SELECT o.id, c.s, (SELECT t FROM til WHERE odam=o.id) til, COALESCE((SELECT SUM(y.s) FROM yozuv y WHERE y.odam=c.odam AND y.o=0 AND y.t='chiqim' AND y.d=?1 AND y.p='' AND y.k NOT IN ('qarz', 'valyuta')), 0) b
+    FROM (SELECT o.id, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o JOIN chegara c ON c.odam=o.hs AND c.k='kun' LEFT JOIN holat h ON h.odam=o.id
+    WHERE COALESCE(h.esl, 1)=1 AND COALESCE(h.esl_d, '')<>?1 AND EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND o=0 AND d=?1) LIMIT 40`).bind(b).all();
+  if (!r.length) return;
+  await env.DB.prepare("INSERT INTO holat(odam, esl_d) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET esl_d=?1").bind(b, JSON.stringify(r.map(x => x.id))).run();
+  await Promise.all(r.map(x => { const m = M[x.til] || M.uz; return tg(env, 'sendMessage', { chat_id: x.id, text: m.limit.kunYakun(m.pul(x.b), m.pul(x.s), m.pul(Math.abs(x.s - x.b)), x.b > x.s), reply_markup: eslTugma(m, true) }).catch(e => console.log('kun yakuni', e.name)); }));
 }
 
 // --- har oygi to'lovlar ---
@@ -418,6 +440,7 @@ async function rejaGap(m, env, odam, matn, id, vaqt) {
   if (t) return t.xato ? { text: t.xato === 'kun' ? m.takror.xatoKun : t.xato === 'bitta' ? m.takror.bitta : t.xato === 'kichik' ? m.balansKichik(t.son) : m.xato[t.xato] } : takrorQosh(m, env, odam, t, id, vaqt);
   const l = limitTahlil(matn, m.kod);
   if (!l) return null;
+  if (l.kun) return kunSavol(m, env, odam);
   if (l.royxat) return limitRoyxat(m, await limitlar(env, odam));
   if (l.ochir) return { text: await limitOchir(m, env, odam, l.ochir) };
   if (l.xato) return { text: l.xato === 'kichik' ? m.balansKichik(l.son) : m.limit[l.xato], tugma: l.xato === 'kat' ? limitKat(m) : undefined };
@@ -527,7 +550,7 @@ async function api(req, xom, yol, fon) {
     const [o, y, bot] = await env.DB.batch([env.DB.prepare('SELECT sozlama, lugat FROM odam WHERE id=?').bind(odamId),
       env.DB.prepare('SELECT id,t,s,k,i,d,v,p,a FROM yozuv WHERE odam=? AND o=0').bind(odam), env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='bot'")]);
     const h = await holatOl(env, odam);
-    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu, kurs: await kursOl(env, fon),
+    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu, kurs: await kursOl(env, fon), kunlik: (await env.DB.prepare("SELECT s FROM chegara WHERE odam=? AND k='kun'").bind(odam).first())?.s || 0,
       maqsadlar: await maqsadlar(env, odam).then(g => g.map(({ id, nom, s, p, m, y }) => ({ id, nom, s, p, m, y }))), oila: Object.fromEntries((await azolar(env, odam)).flatMap(a => { const i = a.odam === odamId ? '' : a.ism; return a.odam === odam ? [[0, i], [odam, i]] : [[a.odam, i]]; })), bot: bot.results[0] ? JSON.parse(bot.results[0].qiymat).bot : '' });
   }
   if (req.method !== 'POST') throw new Xato(404, 'yoq');
@@ -705,13 +728,15 @@ async function xabar(xom, x, asos) {
   const yangi = n.yozuvlar.map((y, i) => [`${pref}-${i}`, yozuvga(y, x.date * 1000 + i, lugat)]);
   const r = await env.DB.batch(yangi.map(([id, y]) => qoshish(env, odam, id, y, false)));   // Telegram takror yuborsa ham bitta yozuv
   await kutma(env, kim);
-  for (const [id, y] of yangi) await yoz(kartaMatn(m, y), { reply_markup: kartaTugma(m, id, asos, y) });
+  // kunlik limit qo'yilgan bo'lsa, bugungi qoldiq oxirgi yozuv tagida ko'rinadi
+  const kl = yangi.some(([, y]) => y.t === 'chiqim' && y.d === kun() && !y.p && !['qarz', 'valyuta'].includes(y.k)) && (await limitlar(env, odam)).find(c => c.k === 'kun');
+  for (const [i, [id, y]] of yangi.entries()) await yoz(kartaMatn(m, y) + (kl && i === yangi.length - 1 ? `\n\n${kunQator(m, kl)}` : ''), { reply_markup: kartaTugma(m, id, asos, y) });
   if (!r[0].meta.changes) return;
   if (yangi.some(([, y]) => y.t === 'chiqim')) await limitTekshir(m, env, odam);
   // boshlang'ich pul hech so'ralmagan bo'lsa bir marta so'raymiz, aks holda vaqti kelgan maslahat
   if (!h.sorov) { const s = await balansOl(env, odam); await balansKut(env, kim); return yoz(`${m.balansBir(pulYoz(m, s))}\n\n${m.balansSor}`, { reply_markup: keyinTugma(m) }); }
   const k = Object.keys(m.maslahat).findLast(k => soni < k && k <= soni + yangi.length);
-  if (k) await yoz(m.maslahat[k]);
+  if (k && !(k === '4' && kl)) await yoz(m.maslahat[k]);          // 4 - kunlik limit haqida, limiti borga kerak emas
 }
 const LIMIT_SUMMA = [3, 5, 10, 20, 30, 50];   // yuz minglarda
 async function tugma(xom, c, asos) {
@@ -778,7 +803,8 @@ async function tugma(xom, c, asos) {
     } else if (amal === 'lk') await tg(env, 'sendMessage', { chat_id: x.chat.id, text: m.limit.qaysi, reply_markup: limitKat(m) });
     else if (amal === 'ls' && limitMi(id)) {
       const s = +son;
-      if (LIMIT_SUMMA.includes(s)) { const j = await limitQoy(m, env, odam, id, s * 1e5); await almash(j.text, j.tugma); }
+      if (id === 'kun') { if (KUN_SUMMA.includes(s)) { const j = await limitQoy(m, env, odam, id, s * 1e4); await almash(j.text, j.tugma); } else await almash(m.limit.kunQancha, kunTugma(m)); }
+      else if (LIMIT_SUMMA.includes(s)) { const j = await limitQoy(m, env, odam, id, s * 1e5); await almash(j.text, j.tugma); }
       else await almash(m.limit.qancha(limitNomi(m, id)), { inline_keyboard: [0, 3].map(i => LIMIT_SUMMA.slice(i, i + 3).map(s => ({ text: m.pul(s * 1e5), callback_data: `ls:${id}:${s}` }))) });
     } else if (amal === 'lo' && limitMi(id)) await almash(await limitOchir(m, env, odam, id));
     else if (amal === 'to') {
@@ -897,7 +923,7 @@ async function tugma(xom, c, asos) {
 }
 
 // Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
-const BUYRUQ_V = '9';
+const BUYRUQ_V = '10';
 let buyruqOk;
 async function buyruqlar(env) {
   const b = m => ({ commands: Object.entries(m.buyruq).map(([command, description]) => ({ command, description })) });
