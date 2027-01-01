@@ -111,7 +111,7 @@ let gapN = 0, hkun = null;
 const HAFTA = TIL === 'ru' ? ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] : ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
 function gaplar(h, kunlik) {
   const o = kunOldin(0), y = h.filter(v => v.d.startsWith(o.slice(0, 7)) && v.d <= o && !v.p), c = y.filter(v => v.t === 'chiqim' && !['qarz', 'valyuta'].includes(v.k)), j = c.reduce((a, v) => a + v.s, 0), k = y.filter(v => v.t === 'kirim' && !['qarz', 'valyuta'].includes(v.k)).reduce((a, v) => a + v.s, 0), T = (s, x = {}) => TR(s).replace(/\{(\w)\}/g, (_, q) => x[q]);
-  if (!h.length) return [[0, T('Salom! Men tangaman. Birinchi xarajatingizni pastga yozing.')]];
+  if (!h.length) return [[0, T('Assalomu alaykum! Men tangaman. Birinchi xarajatingizni pastga yozing.')]];
   const g = {}; for (const v of c) g[v.k] = (g[v.k] || 0) + v.s;
   const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0], b = kunlik.at(-1).s;
   return [b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
@@ -277,7 +277,7 @@ $('ef').onsubmit = async e => {
 let lugat = {}, sozlama = {}, hisob = null, yangiRasm;                    // yangiRasm: undefined - tegilmagan, '' - olib tashlangan
 const rasmMi = r => typeof r === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(r);
 const fonQoy = f => { document.documentElement.classList.toggle('oq', f === 'oq'); try { localStorage.fon = f; } catch {} };
-const rangQoy = r => { const e = document.documentElement; if (r && r !== 'yashil') e.dataset.rang = r; else delete e.dataset.rang; try { localStorage.rang = r || ''; } catch {} tepaRang(); };
+const rangQoy = r => { const e = document.documentElement; if (r && r !== 'yashil') e.dataset.rang = r; else delete e.dataset.rang; try { localStorage.rang = r || ''; } catch {} $('manzara').innerHTML = MANZARA(r); tepaRang(); };
 // Telegram oynasining tepasi ham shu rangda bo'lsin
 function tepaRang() { const T = window.Telegram?.WebApp, q = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); try { T?.setHeaderColor?.(q('--bg')); T?.setBackgroundColor?.(q('--bg')); T?.setBottomBarColor?.(q('--sirt').replace(/^#fff$/, '#ffffff')); } catch {} }
 try { fonQoy(localStorage.fon); rangQoy(localStorage.rang); } catch {}
