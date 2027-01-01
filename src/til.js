@@ -14,6 +14,7 @@ const OY_UZ = 'Yanvar Fevral Mart Aprel May Iyun Iyul Avgust Sentabr Oktabr Noya
 
 const uz = {
   kod: 'uz', va: 'va', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + " so'm", nomi: k => Object.hasOwn(KAT, k) ? KAT[k][0] : 'Boshqa',
+  nega: "Kecha cho'ntakda 200 ming bor edi, bugun 40 ming. Qolgani nimaga ketdi? 🤔\n\nMen shuni eslab qolaman:\n📊 pul nimaga ketganini ko'rsataman\n🤝 kim sizga qarz ekanini eslataman\n🔴 limit qo'ysangiz, oshib ketishidan oldin ogohlantiraman\n\nBoshlash oson, hozir yozib ko'ring: obed 35 ming",
   yordam: `Menga oddiy qilib yozing, o'zim hisoblab boraman:
 
 ✍️ obed 35 ming
@@ -156,6 +157,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
+  nega: 'Вчера в кармане было 200 тысяч, сегодня 40. Куда ушли остальные? 🤔\n\nЯ это запоминаю:\n📊 показываю, на что уходят деньги\n🤝 напоминаю, кто вам должен\n🔴 если поставите лимит, предупрежу заранее\n\nНачать легко, напишите прямо сейчас: обед 35 тысяч',
   yordam: `Пишите мне простыми словами, а я всё посчитаю:
 
 ✍️ обед 35 тысяч

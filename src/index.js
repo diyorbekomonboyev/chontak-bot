@@ -7,7 +7,7 @@ import { balansTahlil } from './balans.js';
 import { M, kun, RU_TAVSIF, RU_QISQA, RU_OVOZ } from './til.js';
 import { statistika, odamlar, tanish, kimlarAytildi, dostHavola, dostKeldi, manbaYoz, aloqa, aloqaSor } from './egasi.js';
 import { kursOl, kursMatn, somda, tongMatn, boshqaKurs } from './kurs.js';
-import { kanalUla, postKorsat, postTugma, kanalNomi, kanalAvto } from './kanal.js';
+import { kanalUla, postKorsat, postTugma, kanalNomi, kanalAvto, videoYubor } from './kanal.js';
 import { YIGINDI, balansOl, pulYoz } from './hisob.js';
 import { kursXabarTahlil, maqsadGap, maqsadlar, maqsadQator, maqsadRoyxat, maqsadTugma, summaTugma, muddatTugma, maqsadQosh, gNom } from './maqsad.js';
 import { azolar, hammaga, azoXarita, oilaMatn, oilaChaqir, oilaTaklif, oilaQoshil, oilaChiq, balansQosh, ulushga } from './oila.js';
@@ -671,6 +671,12 @@ async function xabar(xom, x, asos) {
     const j = await aloqa(m, env, tg, kim, x, savol, b === '/aloqa');
     if (j) return yoz(j);
   }
+  // "Bu bot nimaga kerak?" - o'zbekchada video bilan, ruschada matn bilan
+  if (b === '/nega' || !b && matn.length < 80 && !/\d/.test(matn) && NEGA.test(matn)) {
+    const q = { reply_markup: ilovaTugma(m, asos) };
+    if (m.kod === 'uz' && (await videoYubor(env, tg, x.chat.id, asos, 'nega', 21, m.nega, q.reply_markup)).ok) return;
+    return yoz(m.nega, q);
+  }
   if (b === '/excel') return excelYubor(m, env, odam, kim);
   if (b && !['/balans', '/limit', '/maqsad'].includes(b)) { const k = await kanalNomi(env); return yoz(m.yordam + (k ? `\n\n📢 ${m.kanalimiz}: @${k}` : ''), ochish); }
   const rj = await rejaGap(m, env, odam, matn.slice(0, 1000), pref, x.date * 1000);
@@ -927,6 +933,7 @@ async function sozla(env, asos) {
 
 // wrangler.jsonc dagi bilan bir xil bo'lsin (UTC). Bittadan: bir ishga tushishda so'rovlar soni cheklangan
 const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki, '2-57/5 4 * * *': tongKurs };
+const NEGA = /(nimaga|nega|nima\s+uchun)\s+kerak|nima\s+qila\s+ol|qanday\s+ishlaydi|(нимага|нега|нима\s+учун)\s+керак|нима\s+қила\s+ол|қандай\s+ишлайди|зачем|для\s+чего|что\s+(ты\s+|он\s+)?умее/i;
 /** Toshkent 11-12: dushanba haftalik xulosa. 12-13: kanalga kunlik post, kurs xabari, oyning 1-3-kunlari o'tgan oy yakuni */
 async function tushlik(env, vaqt) {
   const t = new Date(vaqt);

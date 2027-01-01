@@ -22,6 +22,7 @@ export const POSTLAR = [
 // Bot yangiliklari: navbatda maslahatlardan oldin chiqadi. Yangi imkoniyat qo'shilganda shu ro'yxat OXIRIGA yoziladi
 export const YANGILIK = [
   { rasm: 'yangi-milliy.jpg', t: "🇺🇿 Yangilik: ilova endi milliy ko'rinishda!\n\n🕌 Registon, Xiva, Buxoro va Go'ri Amir manzaralari\n🎨 9 xil rang, qorong'i yoki oq fonda\n🪙 Do'ppili tanga bugun qancha sarflaganingizni aytadi\n📊 Oxirgi 7 kunlik xarajat ustunlarda\n\nIlovani oching, tepadagi 🎨 palitrani bosing va rangingizni tanlang. Sizga qaysi biri yoqdi? 👇" },
+  { video: 'nega', sek: 21, t: "❓ Bu bot nimaga kerak?\n\nKecha cho'ntakda 200 ming bor edi, bugun 40 ming. Qolgani nimaga ketganini eslay olasizmi? 🤔\n\nBot shuni eslab qoladi: nima olganingizni yozasiz yoki aytasiz, qancha ketib, qancha qolganini o'zi hisoblaydi. Bergan qarzingizni ham eslatadi.\n\nBepul, sinab ko'ring 👇" },
 ];
 // Yonga suriladigan post (Bot API rich message, tg-slideshow): kanalning birinchi, qadab qo'yiladigan posti
 const SLAYD = 7;
@@ -51,10 +52,15 @@ export async function kanalUla(env, tg, odam, matn) {
 const VIDEO = { f: 'tanga-2', sek: 39, t: "Oyligingiz gapira olganida, nima derdi? 😅\n\nPulingizni 3 qadamda ushlang:\n\n1️⃣ Tagidagi tugma bilan botni oching va Start ni bosing\n2️⃣ Qancha pulingiz borligini yozing: 2 mln\n3️⃣ Har xarajatni yozing yoki ovozda ayting: kofe 15 ming\n\nQolganini bot o'zi hisoblaydi. Bepul 👇" };
 // /post yangiyil: bayram videosi
 const YANGI_YIL = { f: 'yangiyil-2', sek: 17, t: "Yangi yilingiz muborak! 🎄\n\nYana «bu yil pul yig'aman» deysizmi? 😅 Fevralda unutib qo'ymang.\n\n🎯 Botga yozing: «telefon uchun 5 mln yig'moqchiman». Qancha yig'ilgani va qancha qolganini o'zi hisoblab boradi.\n\n2027-yil pulingiz o'zingizda qolsin! Bepul 👇" };
+const NEGA = { ...YANGILIK[1], f: YANGILIK[1].video };
+/** Muqova o'tmasa, muqovasiz yuboradi */
+export async function videoYubor(env, tg, chat_id, asos, f, sek, caption, reply_markup) {
+  const d = { chat_id, video: `${asos}/${f}.mp4`, caption, width: 1080, height: 1920, duration: sek, supports_streaming: true, reply_markup };
+  const j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${f}.jpg` });
+  return j.ok ? j : tg(env, 'sendVideo', d);
+}
 async function videoKorsat(env, tg, odam, asos, VIDEO) {
-  const d = { chat_id: odam, video: `${asos}/${VIDEO.f}.mp4`, caption: VIDEO.t, width: 1080, height: 1920, duration: VIDEO.sek, supports_streaming: true, reply_markup: { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] } };
-  let j = await tg(env, 'sendVideo', { ...d, cover: `${asos}/${VIDEO.f}.jpg` });
-  if (!j.ok) j = await tg(env, 'sendVideo', d);
+  const j = await videoYubor(env, tg, odam, asos, VIDEO.f, VIDEO.sek, VIDEO.t, { inline_keyboard: [[{ text: '✅ Kanalga joylash', callback_data: 'pj:v' }]] });
   if (!j.ok) await tg(env, 'sendMessage', { chat_id: odam, text: `Videoni ko'rsatib bo'lmadi. Shu xabarni skrinshot qilib, dasturchiga yuboring:\n${j.description || "noma'lum xato"}` });
 }
 const boshidan = env => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 0, '$.n', 0) WHERE kalit='kanal'").run();
@@ -65,8 +71,8 @@ export async function postKorsat(env, tg, odam, matn, asos) {
   if (/^\/post(@\w+)?\s+boshidan$/i.test(matn.trim())) { await boshidan(env); matn = '/post'; }
   const k = await ol(env), yoz = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, ...q });
   if (!k) { await yoz(YORIQ); return true; }
-  const vid = matn.trim().match(/^\/post(?:@\w+)?\s+(video|yangi\s?yil)$/i)?.[1];
-  if (vid) { await videoKorsat(env, tg, odam, asos, /^video$/i.test(vid) ? VIDEO : YANGI_YIL); return true; }
+  const vid = matn.trim().match(/^\/post(?:@\w+)?\s+(video|nega|yangi\s?yil)$/i)?.[1];
+  if (vid) { await videoKorsat(env, tg, odam, asos, /^video$/i.test(vid) ? VIDEO : /^nega$/i.test(vid) ? NEGA : YANGI_YIL); return true; }
   const ozi = matn.replace(/^\/post(@\w+)?/, '').trim(), p = ozi ? { t: ozi } : POSTLAR[k.n];
   if (!p && k.s) { await yoz("Tayyor postlar tugadi. O'zingiz yozing: /post va matni.", { reply_markup: { inline_keyboard: [QAYT] } }); return true; }
   if (!ozi && !k.s) {
@@ -99,7 +105,7 @@ export async function kanalAvto(env, tg, asos, hozir) {
   const q = `$.${x.q}`, sur = (dan, ga, kun) => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, ?1, ?2, '$.d', ?3) WHERE kalit='kanal' AND COALESCE(json_extract(qiymat, ?1), 0)=?4").bind(q, ga, kun, dan).run();
   if (!(await sur(x.i, x.i + 1, d)).meta.changes) return true;
   const reply_markup = { inline_keyboard: [[{ text: '🤖 Botni ochish', url: BOT }]] };
-  const r = await (x.p.rasm ? tg(env, 'sendPhoto', { chat_id: k.id, photo: `${asos}/${x.p.rasm}`, caption: x.p.t, reply_markup }) : tg(env, 'sendMessage', { chat_id: k.id, text: x.p.t, reply_markup })).catch(e => ({ description: e.name }));
+  const r = await (x.p.video ? videoYubor(env, tg, k.id, asos, x.p.video, x.p.sek, x.p.t, reply_markup) : x.p.rasm ? tg(env, 'sendPhoto', { chat_id: k.id, photo: `${asos}/${x.p.rasm}`, caption: x.p.t, reply_markup }) : tg(env, 'sendMessage', { chat_id: k.id, text: x.p.t, reply_markup })).catch(e => ({ description: e.name }));
   if (!r.ok) { await sur(x.i + 1, x.i, d); await ayt(`📢 Kanalga post chiqara olmadim: ${r.description || "noma'lum xato"}\n\nBot @${k.nom} kanalida admin ekanini tekshiring. Ertaga yana urinaman yoki hozir: /kanal`); return true; }
   const y = { ...k, [x.q]: x.i + 1 };
   await ayt(`📢 Kanalga post chiqardim: https://t.me/${k.nom}/${r.result.message_id}\n\nNavbatda yana ${qoldi(y)} ta bor. Sozlash: /kanal`);

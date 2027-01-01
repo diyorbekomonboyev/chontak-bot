@@ -348,13 +348,15 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
       await hook(bos(96, qt)); await Promise.all([hook(bos(U, qt)), hook(bos(U, qt))]); assert.equal((await Q(U)).yozuvlar.length, 5); assert.equal(await pul(), '3992000,-10000'); assert.equal(await qz(), '300000');
       await hook(bos(U, 'bq:1700000000000')); assert.match(tahr().text, /24 soat o'tib/); await hook(msg(U, 1509, 'boshidan boshlangan kurs 50 ming')); assert.equal((await Q(U)).yozuvlar.length, 6);
       await hook(msg(U, 1510, '/ochirish')); await hook(bos(U, 'hs')); assert.match(tahr().text, /butunlay o'chadi/); await hook(bos(U, 'hammasi')); d = await Q(U); assert.equal(d.yozuvlar.length + d.qarzlar.length + d.maqsadlar.length + d.boshlangich, 0); }
-    { const kan = () => ch.filter(x => x[1].chat_id === -100 && /^send(Message|Photo)$/.test(x[0])), tush = async () => { await fetch(A + '/cdn-cgi/handler/scheduled?cron=' + '*/10 6-7 * * *'.replaceAll(' ', '+') + '&time=' + Date.parse('2026-06-10T07:00:00Z')); await new Promise(r => setTimeout(r, 300)); };
+    { const kan = () => ch.filter(x => x[1].chat_id === -100 && /^send(Message|Photo|Video)$/.test(x[0])), tush = async () => { await fetch(A + '/cdn-cgi/handler/scheduled?cron=' + '*/10 6-7 * * *'.replaceAll(' ', '+') + '&time=' + Date.parse('2026-06-10T07:00:00Z')); await new Promise(r => setTimeout(r, 300)); };
       await tush(); assert.equal(kan().length, 0);                                   // bugun qo'lda joylangan, o'zi chiqarmaydi
       await hook(msg(22, 1400, '/kanal')); assert.doesNotMatch(songi(22).text, /Navbatda/); await pb(22, 'pa:h', 95); assert.equal(kan().length, 0);
       await hook(msg(20, 1401, '/kanal')); assert.match(songi(20).text, /Har kuni 12 da[^]*Yangilik/); await pb(20, 'pa:h', 96);
       assert.equal(kan().length, 1); assert.ok(kan()[0][1].photo.endsWith('/yangi-milliy.jpg')); assert.equal((await fetch(kan()[0][1].photo)).status, 200); assert.match(songi(20).text, /sinov_kanal\/7|Kanalga post chiqardim/);
       await pb(20, 'pa:h', 97); assert.equal(kan().length, 2); assert.match(kan()[1][1].reply_markup.inline_keyboard[0][0].url, /start=kanal/);
-      await tush(); assert.equal(kan().length, 2); await pb(20, 'pa:0', 98); assert.match(songi(20).text, /⏸/); await pb(20, 'pa:1', 99); assert.match(songi(20).text, /✅ Har kuni/); }
+      assert.ok(ch.some(x => x[0] === 'sendVideo' && x[1].chat_id === -100 && x[1].video.endsWith('/nega.mp4')) && (await pb(20, 'pa:h', 971), true));
+      await tush(); assert.equal(kan().length, 3); await pb(20, 'pa:0', 98); assert.match(songi(20).text, /⏸/); await pb(20, 'pa:1', 99); assert.match(songi(20).text, /✅ Har kuni/);
+      { const v = () => ch.filter(x => x[0] === 'sendVideo' && x[1].chat_id === 22).length, n = v(); await hook(msg(22, 1410, 'Bu bot nimaga kerak?')); assert.equal(v(), n + 1); await hook(msg(22, 1411, 'obed 35 ming')); assert.equal(v(), n + 1); const u = ch.filter(x => x[0] === 'sendVideo').pop()[1]; for (const [f, t] of [[u.video, 'video/mp4'], [u.cover, 'image/jpeg']]) assert.equal((await fetch(f)).headers.get('content-type'), t); } }
     await hook(msg(22, 1309, '/yordam')); assert.match(songi(22).text, /@sinov_kanal/);
     const kn = await import('./src/kanal.js'); for (const p of [...kn.POSTLAR, ...kn.YANGILIK]) assert.ok(p.t.length <= (p.rasm ? 1024 : 4096));
     // ertalabki kurs
