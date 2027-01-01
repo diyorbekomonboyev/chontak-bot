@@ -97,6 +97,25 @@ const qoshish = (env, odam, id, y, almash) => env.DB.prepare(`INSERT INTO yozuv(
 // yozuv.o: 0 - hisobda, 1 - bittalab o'chirilgan, >1 - "tozalash" bilan olib qo'yilgan vaqti (eski tugmalar unga tegmaydi)
 const belgila = (env, odam, id, o) => env.DB.prepare('UPDATE yozuv SET o=? WHERE odam=? AND id=? AND o<2').bind(o ? 1 : 0, odam, id);
 
+// --- ketma-ket yozilgan kunlar ---
+const KUN_MS = 86400e3, kunRaqam = v => Math.floor((v + 5 * 3600e3) / KUN_MS);   // Toshkent kuni
+const MARRA = [3, 7, 14, 30, 50, 100, 200, 365];
+/** hisob -> {n: ketma-ket kun, b: bugun yozilganmi}. Yozilgan vaqt (v) sanaladi, yozuvning sanasi emas; tozalangan yozuv ham kun bo'lib qoladi */
+async function ketmaXarita(env, hisoblar) {
+  const { results: r } = await env.DB.prepare(`SELECT odam, (v+18000000)/86400000 k FROM yozuv WHERE odam IN (SELECT value FROM json_each(?1)) AND o<>1 AND v>=?2
+    UNION SELECT odam, (v+18000000)/86400000 FROM qarz WHERE odam IN (SELECT value FROM json_each(?1)) AND o=0 AND v>=?2`).bind(JSON.stringify(hisoblar), Date.now() - 400 * KUN_MS).all();
+  const t = kunRaqam(Date.now()), x = {};
+  for (const y of r) (x[y.odam] ||= new Set()).add(Math.floor(y.k));
+  return Object.fromEntries(hisoblar.map(h => { const s = x[h] || new Set(), b = s.has(t); let n = 0; for (let k = b ? t : t - 1; s.has(k); k--) n++; return [h, { n, b }]; }));
+}
+const ketma = async (env, odam) => (await ketmaXarita(env, [odam]))[odam];
+/** Kunning birinchi yozuvida bir marta; oldin - yozishdan avvalgi holat */
+async function ketmaQator(m, env, odam, oldin) {
+  if (oldin.b) return '';
+  const { n, b } = await ketma(env, odam);
+  return !b || n < 2 ? '' : `\n\n${MARRA.includes(n) ? m.ketma.marra(n) : m.ketma.kun(n)}`;
+}
+
 // --- balans ---
 const holatOl = async (env, odam) => (await env.DB.prepare('SELECT * FROM holat WHERE odam=?').bind(odam).first()) || { b: 0, bu: 0, kut: 0, sorov: 0, mid: 0, esl: 1 };
 /** {s: so'm, u: sent} */
@@ -240,12 +259,13 @@ const eslTugma = (m, yoq) => ({ inline_keyboard: [[yoq ? { text: m.t.eslOchir, c
 async function kechki(env) {
   await baza(env);
   const b = kun(), bugun = Date.parse(b + 'T00:00:00+05:00'), hafta = bugun - 7 * 86400e3;
-  const { results: r } = await env.DB.prepare(`SELECT o.id, (SELECT t FROM til WHERE odam=o.id) til FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN holat h ON h.odam=o.id
+  const { results: r } = await env.DB.prepare(`SELECT o.id, o.hs, (SELECT t FROM til WHERE odam=o.id) til FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN holat h ON h.odam=o.id
     WHERE COALESCE(h.esl, 1)=1 AND COALESCE(h.esl_d, '')<>?1 AND (o.qoshildi>=?2 OR EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?3))
       AND NOT EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?4) AND NOT EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs AND v>=?4) LIMIT 40`).bind(b, kun(7), hafta, bugun).all();
   if (!r.length) return kunYakuni(env);
   await env.DB.prepare("INSERT INTO holat(odam, esl_d) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET esl_d=?1").bind(b, JSON.stringify(r.map(x => x.id))).run();
-  await Promise.all(r.map(x => { const m = M[x.til] || M.uz; return tg(env, 'sendMessage', { chat_id: x.id, text: m.kechki, reply_markup: eslTugma(m, true) }).catch(e => console.log('kechki', e.name)); }));
+  const kx = await ketmaXarita(env, [...new Set(r.map(x => x.hs))]);
+  await Promise.all(r.map(x => { const m = M[x.til] || M.uz, n = kx[x.hs].n; return tg(env, 'sendMessage', { chat_id: x.id, text: n > 1 ? m.ketma.uzilmasin(n) : m.kechki, reply_markup: eslTugma(m, true) }).catch(e => console.log('kechki', e.name)); }));
 }
 
 // --- haftalik xulosa ---
@@ -550,7 +570,7 @@ async function api(req, xom, yol, fon) {
     const [o, y, bot] = await env.DB.batch([env.DB.prepare('SELECT sozlama, lugat FROM odam WHERE id=?').bind(odamId),
       env.DB.prepare('SELECT id,t,s,k,i,d,v,p,a FROM yozuv WHERE odam=? AND o=0').bind(odam), env.DB.prepare("SELECT qiymat FROM tizim WHERE kalit='bot'")]);
     const h = await holatOl(env, odam);
-    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu, kurs: await kursOl(env, fon), kunlik: (await env.DB.prepare("SELECT s FROM chegara WHERE odam=? AND k='kun'").bind(odam).first())?.s || 0,
+    return json({ sozlama: JSON.parse(o.results[0].sozlama), lugat: JSON.parse(o.results[0].lugat), yozuvlar: y.results, qarzlar: await ochiqlar(env, odam), til: m.kod, boshlangich: h.b, boshlangichU: h.bu, kurs: await kursOl(env, fon), kunlik: (await env.DB.prepare("SELECT s FROM chegara WHERE odam=? AND k='kun'").bind(odam).first())?.s || 0, ketma: await ketma(env, odam),
       maqsadlar: await maqsadlar(env, odam).then(g => g.map(({ id, nom, s, p, m, y }) => ({ id, nom, s, p, m, y }))), oila: Object.fromEntries((await azolar(env, odam)).flatMap(a => { const i = a.odam === odamId ? '' : a.ism; return a.odam === odam ? [[0, i], [odam, i]] : [[a.odam, i]]; })), bot: bot.results[0] ? JSON.parse(bot.results[0].qiymat).bot : '' });
   }
   if (req.method !== 'POST') throw new Xato(404, 'yoq');
@@ -673,7 +693,7 @@ async function xabar(xom, x, asos) {
   if (b === '/eslatma') { const { esl } = await holatOl(env, kim); return yoz(esl ? m.eslBor : m.eslYoq, { reply_markup: eslTugma(m, esl) }); }
   if (b === '/ochirish' || b === '/boshidan' || !b && BOSHIDAN.test(matn.replace(/[ʻʼ‘’`´]/g, "'"))) return yoz(m.bosh.savol, { reply_markup: boshidanTugma(m) });
   if (b === '/qarz') { const j = royxatMatn(m, await ochiqlar(env, odam)); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
-  if (b === '/hafta') { const t = await haftaMatn(m, env, odam, dushanba(kun()), m.hafta.shu); return yoz(t || `📅 ${m.hafta.shu}\n\n${m.yozuvYoq}`, ochish); }
+  if (b === '/hafta') { const t = await haftaMatn(m, env, odam, dushanba(kun()), m.hafta.shu), { n } = await ketma(env, odam); return yoz((t || `📅 ${m.hafta.shu}\n\n${m.yozuvYoq}`) + (n > 1 ? `\n\n${m.ketma.kun(n)}` : ''), ochish); }
   if (b === '/oila') { const j = await oilaMatn(m, env, kim, odam); return yoz(j.text, { reply_markup: j.tugma }); }
   if (b === '/yakun') { const o = kun().slice(0, 7), t = await yakunMatn(m, env, odam, o); return yoz(t ? `${t}\n\n${m.yakun.ulash}` : `${m.yakun.sar(o)}\n\n${m.yozuvYoq}`, t && { reply_markup: yakunTugma(m, asos, o) }); }
   if (b === '/takror') { const j = await takrorRoyxat(m, env, odam); return yoz(j.text, j.tugma && { reply_markup: j.tugma }); }
@@ -715,8 +735,8 @@ async function xabar(xom, x, asos) {
     await balansQoy(env, odam, bal, x.message_id);
     return yoz(`✅ ${await balSatr(m, env, odam)}\n\n${m.togrimi}`, { reply_markup: tasdiqTugma(m) });
   }
-  const qj = await qarzGap(m, env, odam, matn.slice(0, 1000), pref, x.date * 1000, asos);
-  if (qj) { await kutma(env, kim); for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); await limitTekshir(m, env, odam); return; }
+  const kt = await ketma(env, odam), qj = await qarzGap(m, env, odam, matn.slice(0, 1000), pref, x.date * 1000, asos);
+  if (qj) { await kutma(env, kim); if (qj.length) qj.at(-1).text += await ketmaQator(m, env, odam, kt); for (const j of qj) await yoz(j.text, j.tugma && { reply_markup: j.tugma }); await limitTekshir(m, env, odam); return; }
 
   const n = tahlil(matn.slice(0, 1000), m.kod);
   if (n.xato === 'kichik') return yoz(m.kichik(n.son));
@@ -730,7 +750,8 @@ async function xabar(xom, x, asos) {
   await kutma(env, kim);
   // kunlik limit qo'yilgan bo'lsa, bugungi qoldiq oxirgi yozuv tagida ko'rinadi
   const kl = yangi.some(([, y]) => y.t === 'chiqim' && y.d === kun() && !y.p && !['qarz', 'valyuta'].includes(y.k)) && (await limitlar(env, odam)).find(c => c.k === 'kun');
-  for (const [i, [id, y]] of yangi.entries()) await yoz(kartaMatn(m, y) + (kl && i === yangi.length - 1 ? `\n\n${kunQator(m, kl)}` : ''), { reply_markup: kartaTugma(m, id, asos, y) });
+  const tag = (kl ? `\n\n${kunQator(m, kl)}` : '') + await ketmaQator(m, env, odam, kt);
+  for (const [i, [id, y]] of yangi.entries()) await yoz(kartaMatn(m, y) + (i === yangi.length - 1 ? tag : ''), { reply_markup: kartaTugma(m, id, asos, y) });
   if (!r[0].meta.changes) return;
   if (yangi.some(([, y]) => y.t === 'chiqim')) await limitTekshir(m, env, odam);
   // boshlang'ich pul hech so'ralmagan bo'lsa bir marta so'raymiz, aks holda vaqti kelgan maslahat

@@ -23,7 +23,7 @@ async function yukla() {
   // til botda almashgan bo'lsa, ilova ham o'sha tilda qayta ochiladi
   if (d.til !== TIL && !yukla.til) { yukla.til = true; try { localStorage.til = d.til; if (localStorage.til === d.til) return location.reload(); } catch {} }
   yozuvlar = Object.fromEntries(d.yozuvlar.map(({ id, ...y }) => [id, { ...y, o: false }])); sozlama = d.sozlama; lugat = d.lugat;
-  window.BOSHLANGICH = d.boshlangich; window.BOSHLANGICH_U = d.boshlangichU; window.KURS = d.kurs; window.KUNLIK = d.kunlik || 0;
+  window.BOSHLANGICH = d.boshlangich; window.BOSHLANGICH_U = d.boshlangichU; window.KURS = d.kurs; window.KUNLIK = d.kunlik || 0; window.KETMA = d.ketma;
   window.QARZLAR = d.qarzlar; window.MAQSADLAR = d.maqsadlar; window.OILA = d.oila || {}; window.BOT = d.bot; dispatchEvent(new Event('qarzlar'));
   tarqat();
 }

@@ -69,7 +69,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     [, d] = await sor('men', 2); assert.equal(d.sozlama.ism, 'Aziza'); assert.equal(d.yozuvlar.find(x => x.id === 'tg5m2-0').k, 'sovga');
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);
     // hammasini o'chirish faqat o'ziniki
-    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); delete d.kurs; assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz', boshlangich: 0, boshlangichU: 0, kunlik: 0, maqsadlar: [], oila: {}, bot: 'sinov_bot' });
+    await hook(bos(2, 'hammasi')); [, d] = await sor('men', 2); delete d.kurs; assert.deepEqual(d, { sozlama: {}, lugat: {}, yozuvlar: [], qarzlar: [], til: 'uz', boshlangich: 0, boshlangichU: 0, kunlik: 0, ketma: { n: 0, b: false }, maqsadlar: [], oila: {}, bot: 'sinov_bot' });
     [, d] = await sor('men', 1); assert.equal(d.yozuvlar.length, 2);
     // ovozli xabar
     await hook(ovoz(3, 20, 'yaxshi')); [, d] = await sor('men', 3);
@@ -319,6 +319,14 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
       const n2 = tan.length; await hook(N(msg(91, 1256, 'non 5 ming'), 'Sardor')); assert.ok(!tan.slice(n2).some(x => /Shartlar yangilandi/.test(x[1].text)));
       const t = await royx(1257); assert.match(t, /Nodira \(@nodira_x\)\n    [\d.]+, Instagram, hali yozuv yo'q/); assert.match(t, /Sardor\n    [\d.]+, ✅ yozuv qilgan/); assert.match(t, /bu siz/); assert.doesNotMatch(t, /987|so'm/);
       await hook(msg(22, 1258, '/odamlar')); assert.doesNotMatch(songi(22).text, /Nodira|Sardor/); await hook(N(bos(90, 'hammasi'), 'Nodira', 'nodira_x')); assert.doesNotMatch(await royx(1259), /Nodira/); }
+    // ketma-ket kunlar: kunning birinchi yozuvida bir marta, uzilsa noldan, kechqurun eslatma
+    { const e = (id, n, t, old) => { const u = msg(id, n, t); u.message.date = Math.floor(Date.now() / 1000) - old * 86400; return hook(u); }, hm = id => ch.filter(x => x[1].chat_id === id).map(x => x[1].text || '').join('\n#\n');
+      for (const K of [92, 93, 94]) { await hook(bos(K, 'tl:' + (K === 94 ? 'ru' : 'uz'))); await hook(msg(K, 1600, '3 mln')); }
+      await e(92, 1601, 'obed 10 ming', 5); await e(92, 1602, 'obed 10 ming', 2); await e(92, 1603, 'obed 10 ming', 1); assert.deepEqual((await sor('men', 92))[1].ketma, { n: 2, b: false }); assert.doesNotMatch(hm(92), /🔥|🏆/);
+      await e(92, 1604, 'non 5 ming, sut 6 ming', 0); assert.equal(hm(92).match(/🏆 3 kun ketma-ket/g).length, 1); await e(92, 1605, 'choy 5 ming', 0); assert.equal(hm(92).match(/🔥/g).length, 1); assert.deepEqual((await sor('men', 92))[1].ketma, { n: 3, b: true });
+      await hook(msg(92, 1606, '/hafta')); assert.match(songi(92).text, /🔥 3 kun ketma-ket/);
+      await e(93, 1607, 'obed 10 ming', 1); await e(93, 1608, 'Olimga 50 ming qarz berdim', 0); assert.match(songi(93).text, /🔥 2 kun/);
+      await e(94, 1609, 'обед 10 тысяч', 2); await e(94, 1610, 'обед 10 тысяч', 1); for (let i = 0; i < 3; i++) { await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 300)); } assert.equal(hm(94).match(/Не прерывайте серию/g).length, 1); assert.doesNotMatch(hm(92), /uzilib qolmasin/); }
     // kunlik limit: bir marta qo'yiladi, qoldiq har yozuvda, oshsa bir marta ogohlantiradi, kechqurun natija
     { const K = 90; await hook(bos(K, 'tl:uz')); await hook(msg(K, 1500, '3 mln')); await hook(msg(K, 1501, "bugun qancha sarflasam bo'ladi?")); assert.match(songi(K).text, /Kuniga taxminan[^]*Kunlik limit qancha/); await hook(bos(K, 'ls:kun:10')); assert.ok(ch.some(x => x[1].chat_id === K && /Kunlik limit: 0 so'm \/ 100 000/.test(x[1].text || '')));
       await hook(msg(K, 1502, 'obed 35 ming')); assert.ok(ch.some(x => x[1].chat_id === K && /📅 Bugun yana 65 000 so'm/.test(x[1].text || ''))); await hook(msg(K, 1503, 'Olimga 500 ming qarz berdim')); await hook(msg(K, 1504, 'kecha taksi 90 ming')); assert.ok(!ch.some(x => x[1].chat_id === K && /🔴/.test(x[1].text || '') && /limit/.test(x[1].text)));
