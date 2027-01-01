@@ -31,6 +31,7 @@ const baza = env => tayyor ??= (async () => {
 const USTUN = ["yozuv ADD COLUMN p TEXT NOT NULL DEFAULT ''", "qarz ADD COLUMN p TEXT NOT NULL DEFAULT ''", "takror ADD COLUMN p TEXT NOT NULL DEFAULT ''", 'holat ADD COLUMN bu INTEGER NOT NULL DEFAULT 0',
   'yozuv ADD COLUMN a INTEGER NOT NULL DEFAULT 0', "hafta ADD COLUMN oy TEXT NOT NULL DEFAULT ''",
   "odam ADD COLUMN m TEXT NOT NULL DEFAULT ''",   // qaysi sahifadan kelgan: ?start=instagram, kanal...
+  "holat ADD COLUMN tk TEXT NOT NULL DEFAULT ''", "holat ADD COLUMN bk TEXT NOT NULL DEFAULT ''",   // tk - yozmay qolganga tugmali taklif yuborilgan kun, bk - tugmadan tanlangan, summasi kutilayotgan kategoriya
   'hafta ADD COLUMN kn INTEGER NOT NULL DEFAULT 1', "hafta ADD COLUMN kd TEXT NOT NULL DEFAULT ''",   // kn - ertalabki kurs yoqilganmi, kd - qaysi sananing kursi aytilgan
   'oila ADD COLUMN s INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN u INTEGER NOT NULL DEFAULT 0', 'oila ADD COLUMN q INTEGER NOT NULL DEFAULT 0'];   // src/oila.js, ulushlar   // a - yozuvni kim yozgan (oilaviy hisobda), 0 - hisob egasi
 // Bot xabaridan olingan id'lar endi "tg<xabar>m<odam>": oilaviy hisobda ikki odamning xabar raqami bir xil bo'lsa ham yozuvlar aralashmaydi.
@@ -259,13 +260,37 @@ const eslTugma = (m, yoq) => ({ inline_keyboard: [[yoq ? { text: m.t.eslOchir, c
 async function kechki(env) {
   await baza(env);
   const b = kun(), bugun = Date.parse(b + 'T00:00:00+05:00'), hafta = bugun - 7 * 86400e3;
-  const { results: r } = await env.DB.prepare(`SELECT o.id, o.hs, (SELECT t FROM til WHERE odam=o.id) til FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN holat h ON h.odam=o.id
+  const { results: r } = await env.DB.prepare(`SELECT o.id, o.hs, (SELECT t FROM til WHERE odam=o.id) til, NOT EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs) AND NOT EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs) yangi FROM (SELECT o.id, o.qoshildi, COALESCE(f.hisob, o.id) hs FROM odam o LEFT JOIN oila f ON f.odam=o.id) o LEFT JOIN holat h ON h.odam=o.id
     WHERE COALESCE(h.esl, 1)=1 AND COALESCE(h.esl_d, '')<>?1 AND (o.qoshildi>=?2 OR EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?3))
-      AND NOT EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?4) AND NOT EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs AND v>=?4) LIMIT 40`).bind(b, kun(7), hafta, bugun).all();
+      AND NOT EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs AND v>=?4) AND NOT EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs AND v>=?4)
+      AND (COALESCE(h.tk, '')='' OR EXISTS(SELECT 1 FROM yozuv WHERE odam=o.hs) OR EXISTS(SELECT 1 FROM qarz WHERE odam=o.hs)) LIMIT 40`).bind(b, kun(7), hafta, bugun).all();
   if (!r.length) return kunYakuni(env);
   await env.DB.prepare("INSERT INTO holat(odam, esl_d) SELECT value, ?1 FROM json_each(?2) WHERE 1 ON CONFLICT(odam) DO UPDATE SET esl_d=?1").bind(b, JSON.stringify(r.map(x => x.id))).run();
+  // hali bitta ham yozmaganga oddiy eslatma emas, tugmali taklif, u ham faqat bir marta
+  const yn = r.filter(x => x.yangi).map(x => x.id);
+  if (yn.length) await env.DB.prepare('UPDATE holat SET tk=?1 WHERE odam IN (SELECT value FROM json_each(?2))').bind(b, JSON.stringify(yn)).run();
   const kx = await ketmaXarita(env, [...new Set(r.map(x => x.hs))]);
-  await Promise.all(r.map(x => { const m = M[x.til] || M.uz, n = kx[x.hs].n; return tg(env, 'sendMessage', { chat_id: x.id, text: n > 1 ? m.ketma.uzilmasin(n) : m.kechki, reply_markup: eslTugma(m, true) }).catch(e => console.log('kechki', e.name)); }));
+  await Promise.all(r.map(x => { const m = M[x.til] || M.uz, n = kx[x.hs].n; return tg(env, 'sendMessage', { chat_id: x.id, ...x.yangi ? { text: m.birinchi.taklif, reply_markup: birinchiTugma(m) } : { text: n > 1 ? m.ketma.uzilmasin(n) : m.kechki, reply_markup: eslTugma(m, true) } }).catch(e => console.log('kechki', e.name)); }));
+}
+
+// --- birinchi yozuv tugmalar bilan: kategoriya, keyin summa ---
+const BIR_KAT = ['ovqat', 'transport', 'bozor'], BIR_SUMMA = [1, 2, 3, 5, 10, 20];   // o'n minglarda
+const birinchiTugma = m => ({ inline_keyboard: [BIR_KAT.slice(0, 2), BIR_KAT.slice(2).concat('boshqa')].map(q => q.map(k => ({ text: m.birinchi[k], callback_data: 'bz:' + k }))) });
+async function birinchiBos(m, env, odam, kim, x, k, s, almash, asos) {
+  if (!s) {
+    // balans savoli ochiq qolgan bo'lsa yopamiz: endi yozilgan son balans emas, shu xarajat
+    await env.DB.prepare('INSERT INTO holat(odam, bk) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET bk=?2, kut=0').bind(kim, k === 'boshqa' ? '' : k).run();
+    return almash(k === 'boshqa' ? m.birinchi.yoz : m.birinchi.qancha(m.birinchi[k]), { inline_keyboard: [...k === 'boshqa' ? [] : [0, 3].map(i => BIR_SUMMA.slice(i, i + 3).map(n => ({ text: m.pul(n * 1e4), callback_data: `bx:${k}:${n}` }))), [{ text: '← ' + m.t.orqaga, callback_data: 'bo' }]] });
+  }
+  const id = `tg${x.message_id}m${kim}-0`, y = { t: 'chiqim', s: s * 1e4, k, i: '', d: kun(), v: Date.now(), p: '' }, kt = await ketma(env, odam), r = await qoshish(env, odam, id, y, false).run();
+  if (!r.meta.changes) return;                               // ikki marta bosilsa ham bitta yozuv
+  await env.DB.prepare("UPDATE holat SET bk='', kut=0 WHERE odam=?").bind(kim).run();
+  await almash(kartaMatn(m, y) + await ketmaQator(m, env, odam, kt), kartaTugma(m, id, asos, y));
+  await limitTekshir(m, env, odam);
+  const h = await holatOl(env, odam);
+  if (h.b || h.bu) return;
+  await balansKut(env, kim);
+  await tg(env, 'sendMessage', { chat_id: x.chat.id, text: `${m.birinchi.zor}\n\n${m.balansSor}`, reply_markup: keyinTugma(m) });
 }
 
 // --- haftalik xulosa ---
@@ -746,6 +771,11 @@ async function xabar(xom, x, asos) {
   const { n: soni } = await env.DB.prepare('SELECT COUNT(*) n FROM yozuv WHERE odam=?').bind(odam).first();
   if (soni >= ENG_KOP_YOZUV) return yoz(m.tolgan);
   const yangi = n.yozuvlar.map((y, i) => [`${pref}-${i}`, yozuvga(y, x.date * 1000 + i, lugat)]);
+  if (h.bk) {
+    // tugmadan kategoriya tanlab, faqat summani yozgan: "35 ming"
+    if (yangi.length === 1 && yangi[0][1].t === 'chiqim' && !yangi[0][1].i) yangi[0][1].k = h.bk;
+    await env.DB.prepare("UPDATE holat SET bk='' WHERE odam=?").bind(kim).run();
+  }
   const r = await env.DB.batch(yangi.map(([id, y]) => qoshish(env, odam, id, y, false)));   // Telegram takror yuborsa ham bitta yozuv
   await kutma(env, kim);
   // kunlik limit qo'yilgan bo'lsa, bugungi qoldiq oxirgi yozuv tagida ko'rinadi
@@ -847,7 +877,10 @@ async function tugma(xom, c, asos) {
         if (amal === 'te') await env.DB.prepare('UPDATE takror SET n=?, oy=? WHERE odam=? AND id=?').bind(kun(-1), son, odam, id).run();
         await almash((amal === 'te' ? m.takror.ertagaOk : m.takror.otkazOk)(t.i || m.nomi(t.k)));
       }
-    } else if (amal === 'es') {
+    } else if (amal === 'bo') await almash(m.birinchi.taklif, birinchiTugma(m));
+    else if (amal === 'bz' && [...BIR_KAT, 'boshqa'].includes(xid)) await birinchiBos(m, env, odam, kim, x, xid, 0, almash, asos);
+    else if (amal === 'bx' && BIR_KAT.includes(xid) && BIR_SUMMA.includes(+son)) await birinchiBos(m, env, odam, kim, x, xid, +son, almash, asos);
+    else if (amal === 'es') {
       const e = id === '1' ? 1 : 0;
       await env.DB.prepare('INSERT INTO holat(odam, esl) VALUES(?1, ?2) ON CONFLICT(odam) DO UPDATE SET esl=?2').bind(kim, e).run();
       await almash(e ? m.eslBor : m.eslYoq, eslTugma(m, e));

@@ -157,7 +157,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     await hook(bos(8, 'km:tg312-0')); assert.ok(tm().includes('kb:tg312m8-0')); await hook(bos(8, 'kb:tg312-0')); assert.ok(tm().includes('o:tg312m8-0'));
     for (const [, x] of ch) for (const t of (x.reply_markup?.inline_keyboard || []).flat()) assert.ok(!t.callback_data || Buffer.byteLength(t.callback_data) <= 64);
     // kechki eslatma: 9 bugun yozmagan, 7 va 8 yozgan, 10 o'chirib qo'ygan
-    const kech = async () => { const n = ch.length; await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 400)); return ch.slice(n).filter(x => /^🌙/.test(x[1].text)).map(x => x[1].chat_id); };
+    const kech = async () => { const n = ch.length; await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 400)); return ch.slice(n).filter(x => /^🌙|^👋 Boshlash|^👋 Начать/.test(x[1].text)).map(x => x[1].chat_id); };
     await hook(msg(9, 400, '/oy')); await hook(msg(10, 401, '/eslatma')); assert.match(xb().text, /yoqilgan/); await hook(bos(10, 'es:0'));
     // 11 - uzoqdan beri jim, 12 - uch kun oldin yozgan
     const eski = n => Date.now() - n * 864e5, sql = [11, 12].map(i => `INSERT INTO odam(id, qoshildi) VALUES(${i}, '2026-01-01'); INSERT INTO yozuv VALUES(${i}, 'a', 'chiqim', 5, 'uy', '', '2026-01-01', ${eski(i === 11 ? 9 : 3)}, 0, '', 0);`).join(' ');
@@ -327,6 +327,15 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
       await hook(msg(92, 1606, '/hafta')); assert.match(songi(92).text, /🔥 3 kun ketma-ket/);
       await e(93, 1607, 'obed 10 ming', 1); await e(93, 1608, 'Olimga 50 ming qarz berdim', 0); assert.match(songi(93).text, /🔥 2 kun/);
       await e(94, 1609, 'обед 10 тысяч', 2); await e(94, 1610, 'обед 10 тысяч', 1); for (let i = 0; i < 3; i++) { await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 300)); } assert.equal(hm(94).match(/Не прерывайте серию/g).length, 1); assert.doesNotMatch(hm(92), /uzilib qolmasin/); }
+    // yozmay qolganga kechqurun bir marta tugmali taklif: kategoriya, summa, keyin balans
+    { const hm = id => ch.filter(x => x[1].chat_id === id).map(x => x[1].text || ''), kech = async () => { for (let i = 0; i < 3; i++) { await fetch(A + '/__scheduled?cron=*/10+15+*+*+*'); await new Promise(r => setTimeout(r, 300)); } }, bb = (id, data, n) => { const u = bos(id, data); u.callback_query.message.message_id = n; return hook(u); };
+      for (const K of [105, 106, 107]) await hook(bos(K, 'tl:' + (K === 107 ? 'ru' : 'uz'))); await kech();
+      for (const K of [105, 106]) { assert.equal(hm(K).filter(t => /^👋 Boshlash 5/.test(t)).length, 1); assert.ok(!hm(K).some(t => /^🌙/.test(t))); } assert.equal(hm(107).filter(t => /^👋 Начать/.test(t)).length, 1);
+      await bb(105, 'bz:ovqat', 1700); assert.match(hm(105).at(-1), /🍽 Ovqat: qancha ketdi/); await bb(105, 'bx:ovqat:3', 1700); await bb(105, 'bx:ovqat:3', 1700); await bb(105, 'bx:oylik:3', 1701); await bb(105, 'bx:ovqat:999', 1702);
+      let y = (await sor('men', 105))[1]; assert.deepEqual(y.yozuvlar.map(v => [v.t, v.s, v.k]), [['chiqim', 30000, 'ovqat']]); assert.equal(hm(105).filter(t => /birinchi yozuvingiz tayyor/.test(t)).length, 1);
+      await hook(msg(105, 1703, '2 mln')); assert.match(songi(105).text, /Balans: 2 000 000/); assert.equal((await sor('men', 105))[1].yozuvlar.length, 1);
+      await bb(106, 'bz:transport', 1704); await hook(msg(106, 1705, '35 ming')); y = (await sor('men', 106))[1]; assert.deepEqual([y.yozuvlar.map(v => [v.s, v.k]), y.boshlangich], [[[35000, 'transport']], 0]); await hook(msg(106, 1706, 'non 5 ming')); assert.ok((await sor('men', 106))[1].yozuvlar.some(v => v.k === 'bozor'));
+      await bb(107, 'bz:boshqa', 1707); assert.match(hm(107).at(-1), /Например: одежда/); await bb(107, 'bo', 1707); assert.match(hm(107).at(-1), /^👋/); }
     // kunlik limit: bir marta qo'yiladi, qoldiq har yozuvda, oshsa bir marta ogohlantiradi, kechqurun natija
     { const K = 90; await hook(bos(K, 'tl:uz')); await hook(msg(K, 1500, '3 mln')); await hook(msg(K, 1501, "bugun qancha sarflasam bo'ladi?")); assert.match(songi(K).text, /Kuniga taxminan[^]*Kunlik limit qancha/); await hook(bos(K, 'ls:kun:10')); assert.ok(ch.some(x => x[1].chat_id === K && /Kunlik limit: 0 so'm \/ 100 000/.test(x[1].text || '')));
       await hook(msg(K, 1502, 'obed 35 ming')); assert.ok(ch.some(x => x[1].chat_id === K && /📅 Bugun yana 65 000 so'm/.test(x[1].text || ''))); await hook(msg(K, 1503, 'Olimga 500 ming qarz berdim')); await hook(msg(K, 1504, 'kecha taksi 90 ming')); assert.ok(!ch.some(x => x[1].chat_id === K && /🔴/.test(x[1].text || '') && /limit/.test(x[1].text)));
