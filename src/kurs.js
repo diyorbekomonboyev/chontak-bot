@@ -43,16 +43,17 @@ export async function boshqaKurs(env, d) {
   if (bor?.d === d) return bor.r;
   const asos = env.KURS_API || 'https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/';
   const r = (await Promise.all(['EUR', 'RUB'].map(async c => {
-    try { const [x] = await ol(asos.replace('/USD/', `/${c}/`)), k = +x.Rate / (+x.Nominal || 1); return x.Ccy === c && k > 0 ? { c, k, f: +x.Diff || 0 } : null; } catch (e) { console.log('kurs', c, e.message); return null; }
+    for (let i = 0; i < 3; i++) try { const [x] = await ol(asos.replace('/USD/', `/${c}/`)), k = +x.Rate / (+x.Nominal || 1); return x.Ccy === c && k > 0 ? { c, k, f: +x.Diff || 0 } : null; } catch (e) { console.log('kurs', c, e.message); }
+    return null;
   }))).filter(Boolean);
   if (r.length === 2) await env.DB.prepare("INSERT INTO tizim VALUES('kurs2', ?) ON CONFLICT(kalit) DO UPDATE SET qiymat=excluded.qiymat").bind(JSON.stringify({ d, r })).run();
   return r;
 }
 /** Bir kunda 0,5 foizdan ko'p o'zgarsa - keskin */
 export function tongMatn(m, k, boshqa, u) {
-  const t = m.tong, y = f => Math.abs(f) >= 1 ? Math.round(Math.abs(f)) : Math.round(Math.abs(f) * 100) / 100, foiz = 100 * k.f / (k.k - k.f);
-  const ozg = f => y(f) ? ` ${f > 0 ? '▲' : '▼'} ${String(y(f)).replace('.', ',')}` : '';
-  return `${t.salom}, ${k.d.split('-').reverse().join('.')}\n\n${Math.abs(foiz) >= .5 ? t.keskin(m.pul(y(k.f)), k.f, Math.abs(foiz).toFixed(1).replace('.', ',')) + '\n\n' : ''}💵 ${m.kurs.bir} = ${m.pul(Math.round(k.k))}${ozg(k.f)}` +
-    boshqa.map(x => `\n${t[x.c]} = ${x.k < 1000 ? String(Math.round(x.k * 10) / 10).replace('.', ',') + ' ' + t.som : m.pul(Math.round(x.k))}${ozg(x.f)}`).join('') +
+  const t = m.tong, y = (f, mayda) => Math.abs(f) >= 1 ? mayda ? Math.round(Math.abs(f) * 10) / 10 : Math.round(Math.abs(f)) : Math.round(Math.abs(f) * 100) / 100, foiz = 100 * k.f / (k.k - k.f);
+  const ozg = (f, mayda) => y(f) ? ` ${f > 0 ? '▲' : '▼'} ${String(y(f, mayda)).replace('.', ',')}` : '';
+  return `${k.d < kun() ? t.oxirgi : t.salom}, ${k.d.split('-').reverse().join('.')}\n\n${Math.abs(foiz) >= .5 ? t.keskin(m.pul(y(k.f)), k.f, Math.abs(foiz).toFixed(1).replace('.', ',')) + '\n\n' : ''}💵 ${m.kurs.bir} = ${m.pul(Math.round(k.k))}${ozg(k.f)}` +
+    boshqa.map(x => `\n${t[x.c]} = ${x.k < 1000 ? String(Math.round(x.k * 10) / 10).replace('.', ',') + ' ' + t.som : m.pul(Math.round(x.k))}${ozg(x.f, x.k < 1000)}`).join('') +
     (u > 0 ? `\n\n👛 ${t.sizda(m.pul(u, 'usd'), m.pul(somda(u, k)))}` : '') + `\n\n${m.kurs.mb}. ${m.kurs.farq}`;
 }

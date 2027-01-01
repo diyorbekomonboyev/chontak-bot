@@ -26,6 +26,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     }
     if (q.url.endsWith('/sendPhoto') && /multipart/.test(q.headers['content-type'])) { ch.push(['rasm', { text: '', b, chat_id: +b.match(/name="chat_id"\r\n\r\n(\d+)/)[1] }]); return r.end('{"ok":true}'); }
     if (q.url.endsWith('/sendDocument')) { ch.push(['sendDocument', { text: '', b }]); return r.end('{"ok":true}'); }
+    if (/^\/kurs\/EUR\//.test(q.url) && !globalThis.evroBir) { globalThis.evroBir = 1; r.statusCode = 503; return r.end(); }
     if (/^\/kurs\/(EUR|RUB)\//.test(q.url)) return r.end(JSON.stringify([/EUR/.test(q.url) ? { Ccy: 'EUR', Nominal: '1', Rate: '14450.60', Diff: '-20.4', Date: '01.01.2027' } : { Ccy: 'RUB', Nominal: '1', Rate: '156.48', Diff: '0.35', Date: '01.01.2027' }]));
     if (q.url.startsWith('/kurs')) { kursSoni++; if (kursHolat[q.url === '/kurs/USD/' ? 0 : 1]) { r.statusCode = 503; return r.end('x'); } return r.end(q.url === '/kurs/USD/' ? '[{"Ccy":"USD","Nominal":"1","Rate":"12303.85","Diff":"2.19","Date":"31.12.2026"}]' : '{"date":"2026-12-31","usd":{"uzs":12218.46}}'); }
     const d = JSON.parse(b || '{}'), usul = q.url.split('/').pop();
@@ -334,6 +335,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
       await Promise.all([pb(20, 'pj:v', 91), pb(20, 'pj:v', 91)]); assert.equal(nus().length, n0 + 1); assert.equal(nus()[n0][1].chat_id, -100); assert.equal(nus()[n0][1].message_id, 91); assert.match(nus()[n0][1].reply_markup.inline_keyboard[0][0].url, /start=kanal/);
       await hook(msg(21, 1391, '/post video')); assert.equal(vd().length, 1);
       await hook(msg(21, 1392, '/post yangiyil')); assert.equal(vd().length, 1); await hook(msg(20, 1393, '/post yangi yil')); assert.equal(vd().length, 2); { const y = vd()[1][1]; assert.ok(y.video.endsWith('/yangiyil-2.mp4') && y.caption.length <= 1024); const [a, b] = await Promise.all([fetch(y.video), fetch(y.cover)]); assert.equal(a.headers.get('content-type'), 'video/mp4'); assert.equal(b.headers.get('content-type'), 'image/jpeg'); } }
+    { const { tongMatn } = await import('./src/kurs.js'), { M } = await import('./src/til.js'), q = d => tongMatn(M.uz, { k: 12304, f: 2, d, mb: 1 }, [{ c: 'RUB', k: 147.7, f: -1.96 }], 0); assert.match(q('2026-12-31'), /Oxirgi e'lon qilingan kurs, 31\.12\.2026[^]*147,7 so'm ▼ 2\n/); assert.match(q('2099-01-01'), /Bugungi kurs/); }
     // boshidan boshlash: tozalash balans, qarz qoldig'i va maqsadga tegmaydi, 24 soat qaytariladi
     { const U = 95, tahr = () => ch.filter(x => x[0] === 'editMessageText').at(-1)[1], pul = async () => (await BU(U)).join(), qz = async () => (await Q(U)).qarzlar.map(q => q.r).join();
       await hook(bos(U, 'tl:uz')); await hook(msg(U, 1500, '3 mln')); await hook(msg(U, 1501, 'obed 35 ming')); await hook(msg(U, 1502, 'telefon 100 dollar')); await hook(msg(U, 1503, 'Olimga 500 ming qarz berdim')); await hook(msg(U, 1504, 'Olim 200 ming qaytardi')); await hook(msg(U, 1505, "telefon uchun 5 mln yig'moqchiman"));
@@ -351,7 +353,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     // ertalabki kurs
     const TONG = '2-57/5 4 * * *', kun1 = (d, f) => d1(`UPDATE tizim SET qiymat='{"k":12303.85,"f":${f},"d":"${d}","mb":1,"v":${Date.now()}}' WHERE kalit='kurs'`), tong = async () => { const r = []; for (;;) { const x = await cron(TONG); if (!x.length) return r; r.push(...x); } };
     await kun1('2027-01-01', 85.4); e = await tong(); assert.equal(new Set(e.map(x => x.chat_id)).size, e.length); const tx = id => e.find(x => x.chat_id === id)?.text;
-    assert.equal(tx(71), "☀️ Xayrli tong! Bugungi kurs, 01.01.2027\n\n⚡️ Dollar keskin ko'tarildi: bir kunda 85 so'm (0,7%)\n\n💵 1 dollar = 12 304 so'm ▲ 85\n💶 1 yevro = 14 451 so'm ▼ 20\n🇷🇺 1 rubl = 156,5 so'm ▲ 0,35\n\n👛 Sizdagi $100 ≈ 1 230 385 so'm\n\nMarkaziy bank kursi. Bank va ayirboshlash shoxobchalarida biroz farq qiladi.");
+    assert.equal(tx(71).replace("Oxirgi e'lon qilingan kurs", 'Bugungi kurs'), "☀️ Xayrli tong! Bugungi kurs, 01.01.2027\n\n⚡️ Dollar keskin ko'tarildi: bir kunda 85 so'm (0,7%)\n\n💵 1 dollar = 12 304 so'm ▲ 85\n💶 1 yevro = 14 451 so'm ▼ 20\n🇷🇺 1 rubl = 156,5 so'm ▲ 0,35\n\n👛 Sizdagi $100 ≈ 1 230 385 so'm\n\nMarkaziy bank kursi. Bank va ayirboshlash shoxobchalarida biroz farq qiladi.");
     assert.doesNotMatch(tx(53), /Sizdagi/); assert.match(tx(7), /Доброе утро[\s\S]*Доллар резко вырос/); assert.equal(tx(15), undefined);   // bir oydan beri ishlatmagan
     await I(bos(71, 'tn:0')); await I(msg(71, 1120, '/kurs')); assert.ok(tm().includes('tn:1')); await kun1('2027-01-02', -3); e = await tong(); assert.equal(tx(71), undefined); assert.doesNotMatch(tx(53), /keskin/); await I(bos(71, 'tn:1')); e = await tong(); assert.equal(e.length, 1); assert.deepEqual(await tong(), []);
     if (process.env.EKRAN) await require(process.env.EKRAN)({ A, initData, sor });
