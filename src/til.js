@@ -47,6 +47,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
 /oila – oilaviy umumiy hisob
 /limit – kunlik va oylik limit
 /takror – har oygi to'lovlar
+/firib – firibgardan himoya
 /qarz – qarzlar ro'yxati
 /excel – yozuvlarni Excel qilib olish
 /eslatma – kechki eslatma
@@ -161,7 +162,7 @@ Muddatidan bir kun oldin va o'sha kuni eslataman.
     matn: "📄 Qisqacha:\n\n• Yozuvlaringiz sotilmaydi va reklamaga berilmaydi.\n• Bot egasi Telegram'dagi ismingizni ko'radi, summalaringiz unga ko'rsatilmaydi.\n• Bot bankingizga ulanmaydi, karta raqami va SMS kod so'ramaydi.\n• Hozir hammasi bepul.\n• Hamma ma'lumotingizni istalgan payt o'chirasiz: /ochirish\n• Savol yoki muammo bo'lsa: /aloqa" },
   aloqa: { sor: "Savolingiz yoki muammoni shu xabarga javob qilib yozing. Karta raqami, parol yoki SMS kod yozmang.", joy: 'Savolingiz…', ketdi: '✅ Xabaringiz bot egasiga yuborildi. Javobi shu yerga keladi.', yoq: 'Hozircha xabar yuborib bo\'lmadi. Keyinroq qayta urinib ko\'ring.',
     kop: n => `Bir kunda ${n} tagacha xabar yuborsa bo'ladi. Ertaga yozing.`, javob: 'Bot egasidan javob:' },
-  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Kunlik va oylik limit', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Boshidan boshlash, o'chirish" },
+  buyruq: { bugun: 'Bugungi hisob', oy: 'Shu oy', hafta: 'Haftalik xulosa', yakun: 'Oy yakuni va rasmi', maqsad: "Maqsad uchun yig'ish", oila: 'Oilaviy hisob', limit: 'Kunlik va oylik limit', takror: "Har oygi to'lovlar", excel: 'Excel qilib olish', firib: 'Firibgardan himoya', balans: 'Hozirgi pulim', kurs: 'Dollar kursi', qarz: 'Qarzlar', eslatma: 'Kechki eslatma', dost: "Do'st taklif qilish", aloqa: 'Savol yoki muammo', shartlar: 'Shartlar va maxfiylik', til: 'Til / Язык', yordam: 'Qanday ishlatiladi', ochirish: "Boshidan boshlash, o'chirish" },
 };
 const ru = {
   kod: 'ru', va: 'и', pul: (n, p) => p === 'usd' ? dollar(n) : raqam(n) + ' сум', nomi: k => Object.hasOwn(RU_KAT, k) ? RU_KAT[k] : 'Другое',
@@ -198,6 +199,7 @@ const ru = {
 /oila – общий счёт для семьи
 /limit – лимиты на день и месяц
 /takror – ежемесячные платежи
+/firib – защита от мошенников
 /qarz – список долгов
 /excel – выгрузить записи в Excel
 /eslatma – вечернее напоминание
@@ -312,7 +314,7 @@ const ru = {
     matn: '📄 Коротко:\n\n• Ваши записи не продаются и не передаются для рекламы.\n• Владелец бота видит ваше имя в Telegram, суммы ему не показываются.\n• Бот не подключается к банку и не спрашивает номер карты и коды из SMS.\n• Сейчас всё бесплатно.\n• Все свои данные можно удалить в любой момент: /ochirish\n• Вопрос или проблема: /aloqa' },
   aloqa: { sor: 'Напишите вопрос или проблему ответом на это сообщение. Не пишите номер карты, пароли и коды из SMS.', joy: 'Ваш вопрос…', ketdi: '✅ Сообщение отправлено владельцу бота. Ответ придёт сюда.', yoq: 'Пока не удалось отправить сообщение. Попробуйте позже.',
     kop: n => `В день можно отправить до ${n} сообщений. Напишите завтра.`, javob: 'Ответ владельца бота:' },
-  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на день и месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Начать сначала, удалить' },
+  buyruq: { bugun: 'За сегодня', oy: 'За этот месяц', hafta: 'Итоги недели', yakun: 'Итоги месяца и картинка', maqsad: 'Копить на цель', oila: 'Семейный счёт', limit: 'Лимиты на день и месяц', takror: 'Ежемесячные платежи', excel: 'Выгрузить в Excel', firib: 'Защита от мошенников', balans: 'Сколько денег сейчас', kurs: 'Курс доллара', qarz: 'Долги', eslatma: 'Вечернее напоминание', dost: 'Пригласить друга', aloqa: 'Вопрос или проблема', shartlar: 'Условия и конфиденциальность', til: 'Til / Язык', yordam: 'Как пользоваться', ochirish: 'Начать сначала, удалить' },
 };
 export const M = { uz, ru };
 export const RU_TAVSIF = `💰 Знайте, куда уходят ваши деньги!

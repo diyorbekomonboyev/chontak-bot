@@ -73,7 +73,8 @@ function chiz() {
   $('key').disabled = oy >= bugun.slice(0, 7);
   if (!tayyor && !h.length) return;
   sanab($('balans'), (window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim'));
-  haftaChiz(h);
+  chontakChiz(h); tezChiz(h); haftaChiz(h);
+  if (tayyor) window.tanishuv?.(!h.length);
   // dollar so'mga qo'shilmaydi, alohida qatorda turadi
   const bu = (window.BOSHLANGICH_U || 0) + jami(h, 'kirim', 'usd') - jami(h, 'chiqim', 'usd');
   $('balansu').textContent = pul(bu, 'usd'); $('balansu').hidden = !bu && !h.some(v => v.p);
@@ -106,6 +107,35 @@ function sanab(el, n) {
   };
   f(t0); setTimeout(() => { if (el.v === v) el.textContent = pul(n); }, 900);
 }
+// --- bugungi cho'ntak: kunlik limitdan qolgani o'nta tangada ---
+function chontakChiz(h) {
+  const L = window.KUNLIK || 0, o = kunOldin(0), q = L - h.reduce((a, v) => a + (v.d === o && v.t === 'chiqim' && !v.p && !['qarz', 'valyuta'].includes(v.k) ? v.s : 0), 0), k = document.querySelector('#kartab .karta');
+  k.classList.toggle('kunli', !!L); k.classList.toggle('osh', !!L && q < 0); $('bks').hidden = $('bkt').hidden = !L;
+  $('bkn').textContent = TR(L ? q < 0 ? 'Bugungi limitdan oshdi' : "Bugun cho'ntakda qoldi" : "＋ Kunlik limit qo'yish");
+  if (!L) return;
+  sanab($('bks'), Math.abs(q));
+  const n = q <= 0 ? 0 : Math.ceil(10 * q / L);
+  $('bkt').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? '' : 'b0'}"></i>`).join('');
+}
+$('bk').onclick = () => window.limitSor?.();
+// --- tez yozish: odamning o'zi ko'p yozadigan to'rt narsa, joyi sakrab turmaydi ---
+const TEZ = { transport: 'Taksi', bozor: 'Bozorlik' }, TEZ_SUMMA = { uy: [50, 100, 200, 300, 500, 1000], kiyim: [100, 200, 300, 500, 700, 1000], transport: [10, 15, 20, 30, 50, 100] };
+function tezChiz(h) {
+  const d = kunOldin(60), n = {}; for (const v of h) if (v.t === 'chiqim' && v.d >= d && !['qarz', 'valyuta', 'boshqa'].includes(v.k)) n[v.k] = (n[v.k] || 0) + 1;
+  const kop = Object.keys(n).filter(k => n[k] >= 3).sort((a, b) => n[b] - n[a]).slice(0, 4), t = [...new Set([...kop, 'ovqat', 'transport', 'bozor', 'uy'])].slice(0, 4), tart = Object.keys(KAT);
+  t.sort((a, b) => tart.indexOf(a) - tart.indexOf(b));
+  $('tez').innerHTML = [...t, 'boshqa'].map(k => `<button type="button" data-tez="${k}" style="--c:${rang(k)}"><i>${belgiSvg(k)}</i><span>${esc(TEZ[k] ? TR(TEZ[k]) : nomi(k).split(/ va | и |, /)[0])}</span></button>`).join('');
+}
+$('tez').onclick = e => {
+  const k = e.target.closest('[data-tez]')?.dataset.tez;
+  if (!k) return;
+  if (k === 'boshqa' || !window.summaSor) { $('matn').focus(); return xabar(TR('Nimaga va qancha ketganini yozing: kiyim 200 ming')); }
+  if (!tayyor) return xabar(TR("Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing."), true);
+  // avval shu narsaga oxirgi yozgan summalari, yetmasa odatdagilari
+  const eski = hammasi().filter(v => v.k === k && v.t === 'chiqim' && !v.p && v.s >= 1000).sort((a, b) => b.v - a.v).map(v => v.s), odat = (TEZ_SUMMA[k] || [20, 30, 50, 100, 150, 200]).map(x => x * 1000);
+  const s = [...new Set([...[...new Set(eski)].slice(0, 3), ...odat])].slice(0, 6).sort((a, b) => a - b), nom = TEZ[k] ? TR(TEZ[k]) : nomi(k);
+  window.summaSor({ sar: `${nom}: ${TR('qancha ketdi?')}`, kayf: 1, summalar: s, ok: async x => await qosh([{ tur: 'chiqim', summa: x, kategoriya: k, izoh: '', kun: 0 }]) ? null : TR("Saqlanmadi. Qayta urinib ko'ring.") });
+};
 // --- tanga gapi va oxirgi 7 kun (qarz va ayirboshlash sarf emas) ---
 let gapN = 0, hkun = null;
 const HAFTA = TIL === 'ru' ? ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] : ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -115,7 +145,7 @@ function gaplar(h, kunlik) {
   const g = {}; for (const v of c) g[v.k] = (g[v.k] || 0) + v.s;
   const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0], b = kunlik.at(-1).s;
   const L = window.KUNLIK;
-  return [L ? b > L ? [2, T('Bugungi limitdan {s} oshib ketdi.', { s: pul(b - L) })] : [b > .8 * L ? 1 : 0, T("Bugun yana {s} sarflasangiz bo'ladi.", { s: pul(L - b) })] : b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
+  return [L && b > L ? [2, T('Bugungi limitdan {s} oshib ketdi.', { s: pul(b - L) })] : L && b > .8 * L ? [1, T("Bugungi cho'ntakda oz qoldi, ehtiyot bo'ling.")] : b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
     k && j > k ? [2, T("Ehtiyot bo'ling! Bu oy chiqim kirimdan {s} ko'p.", { s: pul(j - k) })] : k > j && j ? [0, T("Bu oy kirimdan {s} yoningizda qoldi. Zo'r!", { s: pul(k - j) })] : null,
     top && [1, T("Bu oy eng ko'p shunga ketdi: {k}, {s}.", { k: nomi(top[0]), s: pul(top[1]) })],
     j && +o.slice(8) > 1 ? [0, T("Bu oy kuniga o'rtacha {s} sarflayapsiz.", { s: pul(Math.round(j / +o.slice(8))) })] : null,
@@ -131,7 +161,7 @@ function haftaChiz(h = hammasi()) {
   const k = Array.from({ length: 7 }, (_, i) => kunOldin(6 - i)).map(d => ({ d, s: h.reduce((a, v) => a + (v.d === d && v.t === 'chiqim' && !v.p && !['qarz', 'valyuta'].includes(v.k) ? v.s : 0), 0) }));
   const eng = Math.max(...k.map(x => x.s)), g = gaplar(h, k), [kayf, gap] = g[gapN % g.length], t = k.find(x => x.d === hkun), j = k.reduce((a, x) => a + x.s, 0);
   $('hafta').hidden = false;
-  $('hafta').innerHTML = `<button type="button" id="gap" aria-label="${esc(gap)}">${TANGA(kayf)}<span>${esc(gap)}</span></button>` + ketmaChiz(h) + (window.KUNLIK ? `<p class="hs"><span>${TR('Kunlik limit')}</span><b>${pul(k[6].s)} / ${pul(KUNLIK)}</b></p><span class="yol" style="display:block;--c:${k[6].s > KUNLIK ? '#dd5247' : 'var(--m)'}"><i style="width:${Math.min(100, 100 * k[6].s / KUNLIK)}%"></i></span>` : '') + (eng ? `<p class="hs"><span>${t ? t.d === kunOldin(0) ? TR('Bugun') : t.d === kunOldin(1) ? TR('Kecha') : kunNomi(t.d) : TR('Oxirgi 7 kun')}</span><b>${pul(t ? t.s : j)}</b></p><div class="ust7">` +
+  $('hafta').innerHTML = `<button type="button" id="gap" aria-label="${esc(gap)}">${TANGA(kayf)}<span>${esc(gap)}</span></button>` + ketmaChiz(h) + (eng ? `<p class="hs"><span>${t ? t.d === kunOldin(0) ? TR('Bugun') : t.d === kunOldin(1) ? TR('Kecha') : kunNomi(t.d) : TR('Oxirgi 7 kun')}</span><b>${pul(t ? t.s : j)}</b></p><div class="ust7">` +
     k.map(x => `<button type="button" data-kun="${x.d}" aria-pressed="${x.d === (hkun || kunOldin(0))}" aria-label="${kunNomi(x.d)}: ${pul(x.s)}"><i><u style="height:${Math.round(100 * x.s / eng)}%"></u></i>${HAFTA[new Date(x.d + 'T12:00').getDay()]}</button>`).join('') + '</div>' : '');
 }
 $('hafta').onclick = e => {
@@ -223,20 +253,25 @@ async function yoz(matn) {
   }
   if (n.xato) return xabar(TR(XATO[n.xato]), true);
   for (const y of n.yozuvlar) y.kategoriya = orgatilgan(y.izoh, y.tur, lugat) || y.kategoriya;
+  await qosh(n.yozuvlar, matn);
+}
+async function qosh(yozuvlar, matn = '') {
+  const n = { yozuvlar };
   const qism = {}, vaqt = Date.now();
   n.yozuvlar.forEach((y, i) => {
     const d = kunOldin(y.kun), id = vaqt.toString(36) + Math.random().toString(36).slice(2, 7) + i;
     (qism[d.slice(0, 7)] ??= {})[id] = { t: y.tur, s: y.summa, k: y.kategoriya, i: y.izoh, d, v: vaqt + i, o: false, p: y.p || '' };
   });
-  $('matn').value = '';
+  if (matn) $('matn').value = '';
   xabar(TR('Saqlanmoqda…'));
   try { for (const o in qism) await saqla(o, qism[o]); }
-  catch (e) { if (!$('matn').value) $('matn').value = matn; return saqlanmadi(e); }
+  catch (e) { if (matn && !$('matn').value) $('matn').value = matn; saqlanmadi(e); return false; }
   oy = Object.keys(qism).sort().pop(); tanlangan = null; $('q').value = '';
   chiz();
   const b = n.yozuvlar[0];
   xabar(n.yozuvlar.length > 1 ? `${n.yozuvlar.length} ${TR('ta yozuv saqlandi')}` : `${TR('Saqlandi')}: ${b.tur === 'kirim' ? '+' : '−'}${pul(b.summa, b.p)}, ${nomi(b.kategoriya)}`,
     false, [[TR('Bekor qilish'), () => belgi(qism, true)]]);
+  return true;
 }
 async function belgi(qism, o) {
   try {

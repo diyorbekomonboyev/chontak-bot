@@ -1,5 +1,6 @@
 // Cho'ntak serveri: Telegram bot, Mini App uchun API va D1 baza.
 import Tahlil from '../public/tahlil.js';
+import Firib from '../public/firib.js';
 import { qarzTahlil, qoshKun } from './qarz.js';
 import { limitTahlil, takrorTahlil, oyKuni, keyingiOy } from './reja.js';
 import { excel } from './excel.js';
@@ -745,6 +746,11 @@ async function xabar(xom, x, asos) {
     if (m.kod === 'uz' && (await videoYubor(env, tg, x.chat.id, asos, 'nega', 21, m.nega, q.reply_markup)).ok) return;
     return yoz(m.nega, q);
   }
+  // firibgarlik: matn qo'shilsa belgilarini aytadi (saqlanmaydi), bo'lmasa nima qilish kerakligini
+  if (b === '/firib' || !b && matn.length < 120 && !/\d/.test(matn) && FIRIB.test(matn)) {
+    const q = b ? matn.replace(/^\S+\s*/, '') : '', f = Firib.M[m.kod], j = q && Firib.javob(m.kod, q);
+    return yoz(j ? [j.bosh, j.royxat.map(r => '• ' + r).join('\n'), j.oxir].filter(Boolean).join('\n\n') : `${f.sar}\n\n${f.tez}\n${f.qadam.map((x, i) => `${i + 1}. ${x}`).join('\n')}\n\n${f.bot}`, { link_preview_options: { is_disabled: true } });
+  }
   if (b === '/excel') return excelYubor(m, env, odam, kim);
   if (b && !['/balans', '/limit', '/maqsad'].includes(b)) { const k = await kanalNomi(env); return yoz(m.yordam + (k ? `\n\n📢 ${m.kanalimiz}: @${k}` : ''), ochish); }
   const rj = await rejaGap(m, env, odam, matn.slice(0, 1000), pref, x.date * 1000);
@@ -977,7 +983,7 @@ async function tugma(xom, c, asos) {
 }
 
 // Buyruqlar menyusi o'zgarsa (yangi BUYRUQ_V), bot ulangan bo'lsa ham o'zi yangilanadi
-const BUYRUQ_V = '10';
+const BUYRUQ_V = '11';
 let buyruqOk;
 async function buyruqlar(env) {
   const b = m => ({ commands: Object.entries(m.buyruq).map(([command, description]) => ({ command, description })) });
@@ -1013,6 +1019,7 @@ async function sozla(env, asos) {
 
 // wrangler.jsonc dagi bilan bir xil bo'lsin (UTC). Bittadan: bir ishga tushishda so'rovlar soni cheklangan
 const JADVAL = { '*/10 4-5 * * *': eslat, '5-55/10 4-5 * * *': takrorSora, '*/10 15 * * *': kechki, '2-57/5 4 * * *': tongKurs };
+const FIRIB = /firibgar|aldan(ib|dim)|pulim(ni)?\s+(o'g'irla|yech|ketib)|фирибгар|алдан(иб|дим)|мошенни|обманули|украли\s+деньги/i;
 const NEGA = /(nimaga|nega|nima\s+uchun)\s+kerak|nima\s+qila\s+ol|qanday\s+ishlaydi|(нимага|нега|нима\s+учун)\s+керак|нима\s+қила\s+ол|қандай\s+ишлайди|зачем|для\s+чего|что\s+(ты\s+|он\s+)?умее/i;
 /** Toshkent 11-12: dushanba haftalik xulosa. 12-13: kanalga kunlik post, kurs xabari, oyning 1-3-kunlari o'tgan oy yakuni */
 async function tushlik(env, vaqt) {

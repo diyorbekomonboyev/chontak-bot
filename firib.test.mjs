@@ -1,0 +1,7 @@
+import F from './public/firib.js';
+let x = 0; const q = (t, ...k) => { const b = F.belgilar(t); for (const y of k) if (!b.includes(y)) { x++; console.log('yo\'q', y, t, b); } if (!k.length && b.length) { x++; console.log('ortiqcha', t, b); } };
+q("Tabriklaymiz! Siz 5 000 000 so'm yutdingiz. http://click-bonus.xyz/olish", 'yutuq', 'havola'); q("Rasmlaringiz shu yerda ekan: foto.apk", 'apk'); q('Kartangiz bloklandi, tezroq SMS kodni ayting', 'kod', 'shoshil');
+q("Karta raqamingizni va muddatini yozing", 'karta'); q("Salom, yangi raqamim. 500 ming tashlab tur, ertaga qaytaraman", 'tanish'); q("Kuniga 300 dollar daromad kafolatlangan", 'daromad'); q('https://payme-uz.top/pay', 'havola'); q('bit.ly/abc', 'havola'); q("Вы выиграли приз! Срочно сообщите код из СМС", 'yutuq', 'shoshil'); q('Сообщите код из SMS', 'kod');
+q('Ertaga soat 5 da uchrashamiz, obedga boramiz'); q("https://click.uz/uz to'lov haqida"); q('https://my.gov.uz/uz'); q('https://t.me/chontak_hisob_bot'); q('Привет, завтра встреча в 10:00'); q("Onam, nonga pul bering"); q('https://kun.uz/news/2027');
+for (const til of ['uz', 'ru']) { const a = Object.keys(F.M.uz), b = Object.keys(F.M[til]); if (a.join() !== b.join() || Object.keys(F.M.uz.b).join() !== Object.keys(F.M[til].b).join()) { x++; console.log('til', til); } if (/xavfsiz$/.test(F.javob(til, 'salom').bosh)) x++; }
+x ? process.exitCode = 1 : console.log("Firibgarlik belgilari: hammasi to'g'ri");

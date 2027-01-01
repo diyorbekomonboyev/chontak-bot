@@ -40,14 +40,14 @@ svg.b{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 #manzara{position:absolute;inset:auto 0 0;pointer-events:none}#manzara svg{display:block;width:100%;overflow:visible}
 .m1{fill:color-mix(in srgb,var(--k3) 62%,#000)}.m3{fill:color-mix(in srgb,var(--k2) 70%,#000)}.m4{fill:color-mix(in srgb,var(--k2) 72%,#000)}.mq,.mb,.mh{fill:none;stroke:color-mix(in srgb,var(--k1) 62%,#fff);stroke-width:.9;opacity:.38}.mb{stroke-width:1.500;opacity:.45}.mo{stroke:#ffd98a;stroke-width:1}.mz{fill:#ffd98a}.moy{fill:#ffe9b8;opacity:.6}
 #men{display:flex;align-items:center;gap:13px;width:100%;background:none;padding:0;text-align:start;flex:1}
-.ustk{display:flex;align-items:center;gap:10px;margin-bottom:14px;position:relative;z-index:1}#rangt{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:#ffffff26}
+.ustk{display:flex;align-items:center;gap:10px;margin-bottom:14px;position:relative;z-index:1}#rangt,#qalqon{flex:none;width:48px;padding:0;display:grid;place-items:center;border-radius:50%;background:#ffffff26}
 .yuz{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;background:#ffffff26;display:grid;place-items:center;overflow:hidden}
 .yuz img{width:100%;height:100%;object-fit:cover;display:block}
 h1{font-size:22px;line-height:1.2;margin:0;overflow-wrap:anywhere}#men small{font-size:15px}
 .yuzq{display:flex;align-items:center;gap:14px;margin-top:16px}.yuzq .yuz{width:84px;height:84px;background:var(--sirt2)}.yuzq div:last-child{display:grid;gap:8px;flex:1}
 .fonlar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fonlar button{border:2px solid transparent;color:var(--ink)}.fonlar button[aria-pressed=true]{border-color:var(--m);font-weight:600}
 fieldset{border:0;padding:0;margin:14px 0 0}legend{font-size:16px;color:var(--dim);padding:0 0 4px}
-#balans,#kartab .karta>p{position:relative;z-index:1}#balans{text-shadow:0 2px 14px #0006;font-size:clamp(36px,11vw,60px);line-height:1.08;letter-spacing:-.025em}
+#balans,#bal p,#kartab .karta>p{position:relative;z-index:1}#balans{text-shadow:0 2px 14px #0006;font-size:clamp(36px,11vw,60px);line-height:1.08;letter-spacing:-.025em}
 .two{display:flex;flex-wrap:wrap;gap:8px;margin-top:54px;position:relative;z-index:1;font-size:15px}.two p{background:#ffffff1c;border-radius:18px;padding:10px 12px}
 .two p{flex:1 0 auto}.two b{white-space:nowrap;display:block;font:500 clamp(15px,4.3vw,24px)/1.35 "Space Grotesk",Inter,sans-serif}
 button,input,select{font:inherit;color:inherit}
@@ -115,10 +115,29 @@ nav{grid-template-columns:repeat(4,1fr)}nav a{flex-direction:column;gap:1px;font
 .yangi .guruh,.yangi .maq,.yangi .qjami,.yangi .doira,.yangi .karta,.yangi #hafta{animation:kir .45s both cubic-bezier(.2,.8,.2,1)}.yangi #hafta{animation-delay:.07s}.yangi .guruh{animation-delay:.12s}@keyframes kir{from{opacity:0;transform:translateY(16px)}}
 .yangi .ust7 u,.yangi .ulush u,.yangi .yol i{animation:os .6s .15s both ease-out}.yangi .ust7 u{transform-origin:50% 100%;animation-name:osb}.yangi .ulush u,.yangi .yol i{transform-origin:0 50%}@keyframes os{from{transform:scaleX(0)}}@keyframes osb{from{transform:scaleY(0)}}
 button:active{transform:scale(.97)}}
+/* Bugungi cho'ntak: qolgan limit tangalarda */
+#bk{display:block;width:100%;text-align:start;background:#ffffff1c;border-radius:18px;padding:11px 14px;margin-bottom:14px;position:relative;z-index:1;color:#fff;min-height:48px}
+#bks{display:block;font-size:clamp(36px,11vw,58px);line-height:1.1;letter-spacing:-.025em;white-space:nowrap}
+.kunli #bk{background:none;padding:0;border-radius:0}#bkt{display:flex;gap:5px;margin-top:10px}#bkt[hidden]{display:none}#bkt i{flex:1;max-width:30px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff0a8,#ffcf4a 45%,#d98a0b);box-shadow:inset 0 0 0 2px #a85f0066}#bkt i.b0{background:#0003;box-shadow:inset 0 0 0 2px #ffffff3d}
+.kunli.osh #bks{color:#ffc9c2}.kunli #bal{display:flex;align-items:baseline;gap:10px}.kunli #balans{font-size:22px;letter-spacing:0}.kunli .two{margin-top:40px}
+.kunli .moy,.kunli .mz{opacity:.3}#kartab .two{margin-top:36px}
+/* Tez yozish */
+#tez{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}#tez button{background:none;padding:4px 0;display:grid;gap:6px;justify-items:center;font-size:14px;line-height:1.2;border-radius:18px;align-content:start}
+#tez i{width:54px;height:54px;border-radius:19px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 78%,#fff),var(--c) 70%)}#tez span{overflow-wrap:anywhere;text-align:center;max-width:100%}
+/* Summa oynasi */
+#sq{display:flex;gap:8px;margin-bottom:12px}#sq[hidden]{display:none}#sq i{width:22px;height:22px;border-radius:50%;background:var(--sirt2)}#sq i.on{background:radial-gradient(circle at 35% 30%,#fff0a8,#ffcf4a 45%,#d98a0b)}
+.sus{display:flex;align-items:center;gap:12px}.sus svg{width:92px;height:84px;flex:none;overflow:visible}.sus h2{flex:1;font:500 18px/1.35 Inter,sans-serif;background:var(--sirt2);border-radius:18px;border-bottom-left-radius:5px;padding:12px 14px;outline:0}
+.sonlar,.narsa{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:16px}.sonlar button{font-weight:600;min-height:54px;white-space:nowrap}.narsa{grid-template-columns:repeat(3,1fr)}.narsa button{display:grid;gap:4px;justify-items:center;padding:12px 4px;font-size:16px;border-radius:18px}.narsa b{font-size:28px;line-height:1.2}
+#sd.kut{pointer-events:none;opacity:.7}#sxato{color:var(--red);margin-top:10px;font-size:16px}
+/* Himoya */
+#xd{max-height:calc(100dvh - 16px);overflow-y:auto}#xd details{background:var(--sirt2);border-radius:18px;padding:12px 16px;margin-top:14px}#xd summary{font-weight:600;color:var(--red);min-height:32px;cursor:pointer}#xd ol,#xd ul{padding-inline-start:22px;margin:10px 0}#xd li{margin-bottom:8px;font-size:16px}#xd label{margin-top:16px}
+textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:10px 14px;resize:vertical}.may{font-size:14px;color:var(--dim);margin-top:6px}.qong{display:block;text-align:center;border-radius:14px;padding:12px;text-decoration:none}#xj:not(:empty){background:var(--sirt2);border-radius:18px;padding:12px 16px;margin-top:12px;font-size:16px}
+@media(prefers-reduced-motion:no-preference){.chaqir i{animation:chaq 1s ease-in-out 5}@keyframes chaq{50%{transform:scale(1.14)}}}
 </style></head><body>
 <main><div class="in">
-<div id="kartab"><section class="karta"><div id="manzara"></div><div class="ustk"><button id="men" aria-label="Profilni o'zgartirish"><span class="yuz" data-yuz></span><span><h1 id="ism">Cho'ntak</h1><small id="tag">Profilni sozlash</small></span></button><button id="rangt" aria-label="Rang va fon"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.700-2-.5-1.700.6-3 2.300-3h2a3 3 0 0 0 3-3c0-5.500-4-10-9-10zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01"/></svg></button></div><p>Balans</p><p id="balans" class="num">…</p><p id="balansu" class="num" hidden></p><p id="jami" hidden></p>
+<div id="kartab"><section class="karta"><div id="manzara"></div><div class="ustk"><button id="men" aria-label="Profilni o'zgartirish"><span class="yuz" data-yuz></span><span><h1 id="ism">Cho'ntak</h1><small id="tag">Profilni sozlash</small></span></button><button id="qalqon" aria-label="Pulni himoyalash"><svg class="b" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5"/></svg></button><button id="rangt" aria-label="Rang va fon"><svg class="b" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.700-2-.5-1.700.6-3 2.300-3h2a3 3 0 0 0 3-3c0-5.500-4-10-9-10zM7.500 12h.01M9.500 7.800h.01M14.500 7.800h.01"/></svg></button></div><button type="button" id="bk"><span id="bkn">Kunlik limit qo'ying</span><b id="bks" class="num" hidden></b><span id="bkt" hidden></span></button><div id="bal"><p>Balans</p><p id="balans" class="num">…</p></div><p id="balansu" class="num" hidden></p><p id="jami" hidden></p>
 <div class="two"><p>Oylik kirim<b id="kir">…</b><b id="kiru" class="u" hidden></b></p><p>Oylik chiqim<b id="chi">…</b><b id="chiu" class="u" hidden></b></p></div></section>
+<div id="tez" role="group" aria-label="Tez yozish"></div>
 <section id="hafta" hidden></section></div>
 <div class="oy"><button id="old" aria-label="Oldingi oy">‹</button><h2 id="oynomi"></h2><button id="key" aria-label="Keyingi oy">›</button></div>
 <section id="yozuvlar">
@@ -160,12 +179,18 @@ button:active{transform:scale(.97)}}
 <dialog id="yd" aria-labelledby="yt"><h2 id="yt">Oy rasmi</h2><canvas id="yc" role="img" aria-label="Oy xarajatlari rasmi"></canvas>
 <label class="bel"><input type="checkbox" id="ysum"><span style="margin:0">Summalar ham ko'rinsin</span></label><p id="yxato" role="status" style="font-size:16px;margin-top:8px"></p>
 <div class="tug"><button type="button" id="yyop">Yopish</button><button type="button" class="asos" id="yyub">Telegramga yuborish</button></div></dialog>
+<dialog id="sd" aria-labelledby="st"><form id="sf"><div id="sq" hidden></div><div class="sus"><span id="stanga"></span><h2 id="st" tabindex="-1"></h2></div><div id="stan"></div>
+<label id="sin">Boshqa summa, so'm<input id="ssum" inputmode="numeric" autocomplete="off"></label><p id="sxato" role="status"></p>
+<div class="tug"><button type="button" id="sbek">Yopish</button><button class="asos" id="sok">Yozish</button></div></form></dialog>
+<dialog id="xd" aria-labelledby="xt"><h2 id="xt"></h2><div id="xich"></div><div class="tug"><button type="button" id="xyop">Yopish</button><button type="button" class="asos" id="xtek"></button></div></dialog>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="ru.js"></script>
 <script src="ulagich.js"></script>
 <script src="tahlil.js"></script>
+<script src="firib.js"></script>
 <script src="tanga.js"></script>
 <script src="manzara.js"></script>
+<script src="uy.js"></script>
 <script src="app.js"></script>
 <script src="qarz.js"></script>
 <script src="maqsad.js"></script>
