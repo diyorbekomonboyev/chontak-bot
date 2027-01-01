@@ -17,7 +17,9 @@ const MISOL = ['obed 35 ming', 'taksi 20 ming', 'oylik tushdi 6 mln', "non 8000,
 
 // Rang kategoriyaga biriktirilgan (tartib o'zgarmasin); qolganlari doirada bitta kulrang bo'lak
 const RANG = Object.fromEntries('transport ovqat bozor uy kiyim aloqa talim salomatlik'.split(' ').map((k, i) => [k, `var(--s${i + 1})`]));
-const rang = (k, t) => t === 'kirim' ? 'var(--m)' : Object.hasOwn(RANG, k) ? RANG[k] : 'var(--dim)';
+// Belgining o'z rangi hamma kategoriyada bor; doirada esa asosiy 8 tasi
+const TUS = { ...RANG, kongil: '#b25be0', goza: '#d9608f', sovga: '#e5533d', qarz: '#6b83ad', valyuta: '#b8891a', boshqa: '#7c8a93' };
+const rang = (k, t) => t === 'kirim' ? '#0fa36b' : TUS[k] || TUS.boshqa;
 const BELGI = {
   ovqat: 'M7 3v7a2.5 2.5 0 0 1-5 0V3M4.5 3v18M18 3c-3 1-4 5-4 9h4zM18 3v18',
   bozor: 'M2 4h3l2.5 11h11L21 7H6M9 20h.01M17 20h.01',
@@ -70,7 +72,8 @@ function chiz() {
   $('oynomi').textContent = `${OY[+oy.slice(5) - 1]} ${oy.slice(0, 4)}`;
   $('key').disabled = oy >= bugun.slice(0, 7);
   if (!tayyor && !h.length) return;
-  $('balans').textContent = pul((window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim'));
+  sanab($('balans'), (window.BOSHLANGICH || 0) + jami(h, 'kirim') - jami(h, 'chiqim'));
+  haftaChiz(h);
   // dollar so'mga qo'shilmaydi, alohida qatorda turadi
   const bu = (window.BOSHLANGICH_U || 0) + jami(h, 'kirim', 'usd') - jami(h, 'chiqim', 'usd');
   $('balansu').textContent = pul(bu, 'usd'); $('balansu').hidden = !bu && !h.some(v => v.p);
@@ -90,6 +93,44 @@ function chiz() {
   const kor = y.filter(v => !q || (v.i + ' ' + nomi(v.k)).toLowerCase().includes(q));
   $('royxat').innerHTML = kunlar(kor) || (y.length ? '<p style="padding-top:16px">' + TR('Mos yozuv topilmadi.') + '</p>' : '');
 }
+/** Balans eski qiymatdan yangisiga sanab boradi */
+const TINCH = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sanab(el, n) {
+  const a = el.n ?? 0, v = el.v = (el.v || 0) + 1; el.n = n;
+  if (a === n || TINCH || document.hidden) { el.textContent = pul(n); return; }
+  const t0 = performance.now(), f = t => {
+    if (el.v !== v) return;
+    const p = Math.min(1, Math.max(0, (t - t0) / 650));
+    el.textContent = pul(p === 1 ? n : Math.round((a + (n - a) * (1 - (1 - p) ** 3)) / 1000) * 1000);
+    if (p < 1) requestAnimationFrame(f);
+  };
+  f(t0); setTimeout(() => { if (el.v === v) el.textContent = pul(n); }, 900);
+}
+// --- tanga gapi va oxirgi 7 kun (qarz va ayirboshlash sarf emas) ---
+let gapN = 0, hkun = null;
+const HAFTA = TIL === 'ru' ? ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'] : ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
+function gaplar(h, kunlik) {
+  const o = kunOldin(0), y = h.filter(v => v.d.startsWith(o.slice(0, 7)) && v.d <= o && !v.p), c = y.filter(v => v.t === 'chiqim' && !['qarz', 'valyuta'].includes(v.k)), j = c.reduce((a, v) => a + v.s, 0), k = y.filter(v => v.t === 'kirim' && !['qarz', 'valyuta'].includes(v.k)).reduce((a, v) => a + v.s, 0), T = (s, x = {}) => TR(s).replace(/\{(\w)\}/g, (_, q) => x[q]);
+  if (!h.length) return [[0, T('Salom! Men tangaman. Birinchi xarajatingizni pastga yozing.')]];
+  const g = {}; for (const v of c) g[v.k] = (g[v.k] || 0) + v.s;
+  const top = Object.entries(g).sort((a, b) => b[1] - a[1])[0], b = kunlik.at(-1).s;
+  return [b ? [0, T('Bugun {s} sarfladingiz.', { s: pul(b) })] : [1, T('Bugun hali xarajat yozmadingiz. Esingizdan chiqmadimi?')],
+    k && j > k ? [2, T("Ehtiyot bo'ling! Bu oy chiqim kirimdan {s} ko'p.", { s: pul(j - k) })] : k > j && j ? [0, T("Bu oy kirimdan {s} yoningizda qoldi. Zo'r!", { s: pul(k - j) })] : null,
+    top && [1, T("Bu oy eng ko'p shunga ketdi: {k}, {s}.", { k: nomi(top[0]), s: pul(top[1]) })],
+    j && +o.slice(8) > 1 ? [0, T("Bu oy kuniga o'rtacha {s} sarflayapsiz.", { s: pul(Math.round(j / +o.slice(8))) })] : null].filter(Boolean);
+}
+function haftaChiz(h = hammasi()) {
+  const k = Array.from({ length: 7 }, (_, i) => kunOldin(6 - i)).map(d => ({ d, s: h.reduce((a, v) => a + (v.d === d && v.t === 'chiqim' && !v.p && !['qarz', 'valyuta'].includes(v.k) ? v.s : 0), 0) }));
+  const eng = Math.max(...k.map(x => x.s)), g = gaplar(h, k), [kayf, gap] = g[gapN % g.length], t = k.find(x => x.d === hkun), j = k.reduce((a, x) => a + x.s, 0);
+  $('hafta').hidden = false;
+  $('hafta').innerHTML = `<button type="button" id="gap" aria-label="${esc(gap)}">${TANGA(kayf)}<span>${esc(gap)}</span></button>` + (eng ? `<p class="hs"><span>${t ? t.d === kunOldin(0) ? TR('Bugun') : t.d === kunOldin(1) ? TR('Kecha') : kunNomi(t.d) : TR('Oxirgi 7 kun')}</span><b>${pul(t ? t.s : j)}</b></p><div class="ust7">` +
+    k.map(x => `<button type="button" data-kun="${x.d}" aria-pressed="${x.d === (hkun || kunOldin(0))}" aria-label="${kunNomi(x.d)}: ${pul(x.s)}"><i><u style="height:${Math.round(100 * x.s / eng)}%"></u></i>${HAFTA[new Date(x.d + 'T12:00').getDay()]}</button>`).join('') + '</div>' : '');
+}
+$('hafta').onclick = e => {
+  const b = e.target.closest('[data-kun]');
+  if (b) hkun = hkun === b.dataset.kun ? null : b.dataset.kun; else if (e.target.closest('#gap')) gapN++; else return;
+  haftaChiz();
+};
 /** Oy yakuni rasmi uchun: sarflar ulushi. Qarz va ayirboshlash sarf emas */
 window.oyMalumot = o => {
   const h = hammasi().filter(v => v.t === 'chiqim' && !['qarz', 'valyuta'].includes(v.k)), f = (x, p) => h.filter(v => v.d.startsWith(x) && (v.p || '') === p), y = f(o, '').length || !f(o, 'usd').length ? '' : 'usd', s = f(o, y), g = {}, j = r => r.reduce((a, v) => a + v.s, 0);
@@ -102,7 +143,8 @@ const kunNomi = d => TIL === 'ru' ? `${+d.slice(8)} ${OY_RU[+d.slice(5, 7) - 1]}
 function kunlar(y) {
   const bugun = kunOldin(0), kecha = kunOldin(1), g = {};
   for (const v of [...y].sort((a, b) => b.d.localeCompare(a.d) || b.v - a.v)) (g[v.d] ??= []).push(v);
-  return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? TR('Bugun') : d === kecha ? TR('Kecha') : kunNomi(d)}</h3><div class="guruh">` +
+  const kunJami = r => { const s = jami(r, 'chiqim'); return s && r.length > 1 ? `<span>−${pul(s)}</span>` : ''; };
+  return Object.entries(g).map(([d, r]) => `<h3>${d === bugun ? TR('Bugun') : d === kecha ? TR('Kecha') : kunNomi(d)}${kunJami(r)}</h3><div class="guruh">` +
     r.map(v => `<button class="qator yoz" data-id="${esc(v.id)}" style="--c:${rang(v.k, v.t)}"><i>${belgiSvg(v.k)}</i><span>${esc(v.i || nomi(v.k))}</span><b class="${v.t === 'kirim' ? 'plus' : ''}">${v.t === 'kirim' ? '+' : '−'}${pul(v.s, v.p)}</b><small>${esc(nomi(v.k))}${window.OILA?.[v.a || 0] ? ' · ' + esc(OILA[v.a || 0]) : ''}</small></button>`).join('') + '</div>').join('');
 }
 const foiz = (s, j) => { const f = s / j * 100; return f < 1 ? TR('1% dan kam') : f > 99 && f < 100 ? '99%' : Math.round(f) + '%'; };
@@ -114,14 +156,14 @@ function hisobot(y, k, c) {
   const tan = tanlangan && g[tanlangan];
   const royxat = (t, sar, j) => {
     const r = Object.values(g).filter(v => v.t === t).sort((a, b) => b.s - a.s);
-    return !r.length ? '' : `<h3>${sar}</h3><div class="guruh">` + r.map(v => `<button class="qator kat" data-k="${esc(v.kod)}" aria-pressed="${v === tan}" style="--c:${rang(v.k, t)}"><i>${belgiSvg(v.k)}</i><span>${esc(nomi(v.k))}</span><b>${pul(v.s, valyuta)}</b><small>${foiz(v.s, j)}</small></button>`).join('') + '</div>';
+    return !r.length ? '' : `<h3>${sar}</h3><div class="guruh">` + r.map(v => `<button class="qator kat" data-k="${esc(v.kod)}" aria-pressed="${v === tan}" style="--c:${rang(v.k, t)}"><i>${belgiSvg(v.k)}</i><span>${esc(nomi(v.k))}</span><b>${pul(v.s, valyuta)}</b><small>${foiz(v.s, j)}</small><span class="ulush"><u style="width:${Math.max(2, 100 * v.s / j)}%"></u></span></button>`).join('') + '</div>';
   };
   let doira = '';
   if (c) {
     const R = 42, U = 2 * Math.PI * R, ch = Object.keys(RANG).map(x => g['chiqim ' + x]).filter(Boolean);
     const qolgan = Object.values(g).filter(v => v.t === 'chiqim' && !Object.hasOwn(RANG, v.k));
     const b = ch.map(v => ({ s: v.s, r: RANG[v.k], kod: v.kod, n: nomi(v.k), on: v === tan }));
-    if (qolgan.length) b.push({ s: qolgan.reduce((a, v) => a + v.s, 0), r: 'var(--qol)', kod: qolgan.length === 1 ? qolgan[0].kod : '', n: qolgan.map(v => nomi(v.k)).join(', '), on: qolgan.includes(tan) });
+    if (qolgan.length) b.push({ s: qolgan.reduce((a, v) => a + v.s, 0), r: qolgan.length === 1 ? rang(qolgan[0].k) : 'var(--qol)', kod: qolgan.length === 1 ? qolgan[0].kod : '', n: qolgan.map(v => nomi(v.k)).join(', '), on: qolgan.includes(tan) });
     let o = 0;
     const yoy = b.map(v => {
       const l = v.s / c * U, kor = b.length === 1 ? U : Math.max(l - 1, .6), m = `<circle cx="50" cy="50" r="${R}" class="${v.on ? 'on' : ''}" data-k="${esc(v.kod)}" style="stroke:${v.r}" stroke-dasharray="${kor} ${U}" stroke-dashoffset="${-o}"><title>${esc(v.n)}: ${pul(v.s, valyuta)}, ${foiz(v.s, c)}</title></circle>`;
@@ -133,7 +175,11 @@ function hisobot(y, k, c) {
   return doira + (window.rasmSorov && !tan && c ? `<button id="yakunt" class="keng">${TR('Oy rasmini yasash')}</button>` : '') + (tan ? `<h3>${esc(nomi(tan.k))}: ${TR('yozuvlari')}</h3><button id="hamma">${TR("Hammasini ko'rsatish")}</button>` + kunlar(y.filter(v => v.t + ' ' + v.k === tanlangan)) : '') +
     royxat('chiqim', TR('Nimaga ketdi'), c) + royxat('kirim', TR('Qayerdan keldi'), k);
 }
+let yangiT;
+/** Bo'lim ochilganda bir marta jonlanadi, har yozuvda emas */
+function jonlan() { const m = document.querySelector('main'); clearTimeout(yangiT); m.classList.remove('yangi'); void m.offsetWidth; m.classList.add('yangi'); yangiT = setTimeout(() => m.classList.remove('yangi'), 1000); }
 function bolimga() {
+  jonlan();
   bolim = location.hash === '#hisob' ? 'hisob' : 'yozuv';
   const h = bolim === 'hisob';
   $('hisobot').hidden = !h; $('yozuvlar').hidden = $('kartab').hidden = $('f').hidden = h;
@@ -231,7 +277,10 @@ $('ef').onsubmit = async e => {
 let lugat = {}, sozlama = {}, hisob = null, yangiRasm;                    // yangiRasm: undefined - tegilmagan, '' - olib tashlangan
 const rasmMi = r => typeof r === 'string' && /^data:image\/jpeg;base64,[\w+/=]+$/.test(r);
 const fonQoy = f => { document.documentElement.classList.toggle('oq', f === 'oq'); try { localStorage.fon = f; } catch {} };
-try { fonQoy(localStorage.fon); } catch {}
+const rangQoy = r => { const e = document.documentElement; if (r && r !== 'yashil') e.dataset.rang = r; else delete e.dataset.rang; try { localStorage.rang = r || ''; } catch {} tepaRang(); };
+// Telegram oynasining tepasi ham shu rangda bo'lsin
+function tepaRang() { const T = window.Telegram?.WebApp, q = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(); try { T?.setHeaderColor?.(q('--bg')); T?.setBackgroundColor?.(q('--bg')); T?.setBottomBarColor?.(q('--sirt').replace(/^#fff$/, '#ffffff')); } catch {} }
+try { fonQoy(localStorage.fon); rangQoy(localStorage.rang); } catch {}
 function yuzQoy(el, rasm) {
   const src = rasmMi(rasm) ? rasm : hisob?.id ? hisob.avatarUrl : '';
   if (src) { const i = new Image(); i.alt = ''; i.src = src; el.replaceChildren(i); }
@@ -242,24 +291,37 @@ function profil() {
   $('ism').textContent = ism || "Cho'ntak";
   $('tag').textContent = ism ? "Cho'ntak" : TR("Ism va rasm qo'yish");
   yuzQoy($('men').querySelector('.yuz'), sozlama.rasm);
-  if (sozlama.fon) fonQoy(sozlama.fon);
+  if (sozlama.fon) { fonQoy(sozlama.fon); rangQoy(sozlama.rang); }
 }
 const pdYuz = () => { yuzQoy($('pd').querySelector('.yuz'), yangiRasm ?? sozlama.rasm); $('rasmo').hidden = !(yangiRasm ?? sozlama.rasm); };
-const fonBelgi = () => document.querySelectorAll('[data-fon]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.fon === 'oq') === document.documentElement.classList.contains('oq')));
+const korBelgi = () => { const oq = hozirFon() === 'oq', r = document.documentElement.dataset.rang || 'yashil'; document.querySelectorAll('[data-fon]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.fon === 'oq') === oq)); document.querySelectorAll('#ranglar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rang === r)); };
 function profilOch(d) {
   $('pism').value = d?.ism ?? (sozlama.ism || hisob?.name || ''); yangiRasm = d?.rasm; $('pxato').textContent = '';
-  if (d?.fon) fonQoy(d.fon);
-  pdYuz(); fonBelgi(); if (!$('pd').open) $('pd').showModal();
+  pdYuz(); if (!$('pd').open) $('pd').showModal();
 }
 const hozirFon = () => document.documentElement.classList.contains('oq') ? 'oq' : 'toq';
 $('men').onclick = () => profilOch();
 $('pyop').onclick = () => $('pd').close();
-$('pd').onclose = () => fonQoy(sozlama.fon || 'toq');
+// Rang va fon bosilgan zahoti qo'llanadi va saqlanadi
+const korinishOch = () => { $('rxato').textContent = ''; korBelgi(); $('rd').showModal(); };
+$('rangt').onclick = korinishOch;
+$('rango').onclick = () => { $('pd').close(); korinishOch(); };
+$('ryop').onclick = () => $('rd').close();
+$('rd').onclick = e => {
+  const b = e.target.closest('[data-rang],[data-fon]');
+  if (!b || b === document.documentElement || !$('rd').contains(b)) return;
+  if (b.dataset.fon) fonQoy(b.dataset.fon); else rangQoy(b.dataset.rang);
+  tepaRang(); korBelgi();
+  if (!tayyor) return;
+  const y = { ism: sozlama.ism || '', rasm: sozlama.rasm || '', fon: hozirFon(), rang: document.documentElement.dataset.rang || 'yashil' };
+  const ish = navbat.then(() => { sozlama = y; return kol.doc('sozlama').set(y); });
+  navbat = ish.catch(() => {});
+  ish.then(() => $('rxato').textContent = '', () => $('rxato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."));
+};
 document.querySelectorAll('[data-til]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.til === TIL); b.onclick = async () => {
   if (b.dataset.til === TIL) return;
   try { await window.tilSorov(b.dataset.til); } catch { $('pxato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."); }
 }; });
-document.querySelector('.fonlar').onclick = e => { if (e.target.dataset.fon) { fonQoy(e.target.dataset.fon); fonBelgi(); } };
 $('rasmt').onclick = () => $('rasmf').click();
 $('rasmo').onclick = () => { yangiRasm = ''; pdYuz(); };
 $('rasmf').onchange = async () => {
@@ -278,7 +340,7 @@ $('rasmf').onchange = async () => {
 $('pf').onsubmit = e => {
   e.preventDefault();
   if (!tayyor) return $('pxato').textContent = TR("Ma'lumotlar hali yuklanmadi, bir oz kutib qayta bosing.");
-  const ism = $('pism').value.trim(), y = { ism: ism === hisob?.name ? '' : ism, rasm: yangiRasm ?? sozlama.rasm ?? '', fon: hozirFon() };
+  const ism = $('pism').value.trim(), y = { ism: ism === hisob?.name ? '' : ism, rasm: yangiRasm ?? sozlama.rasm ?? '', fon: hozirFon(), rang: document.documentElement.dataset.rang || 'yashil' };
   const ish = navbat.then(() => kol.doc('sozlama').set(y));
   navbat = ish.catch(() => {});
   ish.then(() => { sozlama = y; profil(); $('pd').close(); xabar(TR('Profil saqlandi')); }, () => $('pxato').textContent = TR("Saqlanmadi. Qayta urinib ko'ring."));
@@ -305,7 +367,7 @@ $('misol').onclick = e => { if (e.target.tagName === 'BUTTON') { $('matn').value
 
 // --- yangi versiya chiqqanda yozilayotgan matn yo'qolmasin ---
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ matn: $('matn').value, oy, p: $('pd').open && { ism: $('pism').value, rasm: yangiRasm, fon: hozirFon() }, e: tahrirda && { v: tahrirda, q: { s: $('esumma').value, i: $('eizoh').value, t: $('etur').value, k: $('ekat').value, d: $('esana').value } } }));
+hot?.snapshot?.(() => ({ matn: $('matn').value, oy, p: $('pd').open && { ism: $('pism').value, rasm: yangiRasm }, e: tahrirda && { v: tahrirda, q: { s: $('esumma').value, i: $('eizoh').value, t: $('etur').value, k: $('ekat').value, d: $('esana').value } } }));
 const tikla = d => { if (d?.matn) $('matn').value = d.matn; if (d?.oy) oy = d.oy; if (d?.e) och(d.e.v, d.e.q); if (d?.p) profilOch(d.p); chiz(); };
 bolimga(); profil();
 hot?.ready ? hot.ready(tikla) : tikla(hot?.data);

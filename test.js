@@ -64,7 +64,7 @@ const bos = (id, data) => ({ callback_query: { id: 'c', data, from: { id, first_
     assert.equal((await sor('yozuv', 2, { a1: y }))[0], 200);
     for (const x of [{ ...y, s: -5 }, { ...y, s: 1.5 }, { ...y, k: 'toString' }, { ...y, d: 'x' }, { ...y, i: 'a'.repeat(99) }]) assert.equal((await sor('yozuv', 2, { a2: x }))[0], 400);
     assert.equal((await sor('sozlama', 2, { ism: 'Aziza', rasm: 'javascript:1', fon: 'oq' }))[0], 400);
-    assert.equal((await sor('sozlama', 2, { ism: 'Aziza', rasm: '', fon: 'oq' }))[0], 200);
+    assert.equal((await sor('sozlama', 2, { ism: 'Aziza', rasm: '', fon: 'oq' }))[0], 200); assert.equal((await sor('sozlama', 2, { ism: 'Aziza', rasm: '', fon: 'oq', rang: 'qizil' }))[0], 400); assert.equal((await sor('sozlama', 2, { ism: 'Aziza', rasm: '', fon: 'oq', rang: 'olov' }))[0], 200); assert.equal((await sor('men', 2))[1].sozlama.rang, 'olov');
     await sor('lugat', 2, { zzfoo: 'sovga' }); await hook(msg(2, 5, 'zzfoo 9 ming'));
     [, d] = await sor('men', 2); assert.equal(d.sozlama.ism, 'Aziza'); assert.equal(d.yozuvlar.find(x => x.id === 'tg5m2-0').k, 'sovga');
     await hook(msg(2, 6, '/oy')); assert.match(ch.at(-1)[1].text, /Chiqim: /);

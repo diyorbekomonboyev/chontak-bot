@@ -585,8 +585,8 @@ async function api(req, xom, yol, fon) {
     }
   } else if (yol === '/api/sozlama') {
     const rasm = d.rasm || '';
-    if (!matnMi(d.ism, 40) || !['toq', 'oq'].includes(d.fon) || !matnMi(rasm, 80000) || rasm && !/^data:image\/jpeg;base64,[\w+/=]+$/.test(rasm)) throw new Xato(400, 'sozlama');
-    await env.DB.prepare('UPDATE odam SET sozlama=? WHERE id=?').bind(JSON.stringify({ ism: d.ism, rasm, fon: d.fon }), odamId).run();
+    if (!matnMi(d.ism, 40) || !['toq', 'oq'].includes(d.fon) || ![undefined, 'yashil', 'moviy', 'binafsha', 'pushti', 'olov', 'tun'].includes(d.rang) || !matnMi(rasm, 80000) || rasm && !/^data:image\/jpeg;base64,[\w+/=]+$/.test(rasm)) throw new Xato(400, 'sozlama');
+    await env.DB.prepare('UPDATE odam SET sozlama=? WHERE id=?').bind(JSON.stringify({ ism: d.ism, rasm, fon: d.fon, rang: d.rang }), odamId).run();
   } else if (yol === '/api/til') {
     if (!Object.hasOwn(M, d.til)) throw new Xato(400, 'til');
     await tilQoy(env, odamId, d.til);

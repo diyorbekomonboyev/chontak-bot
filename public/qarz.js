@@ -21,9 +21,9 @@ function chiz() {
   const jamiB = x => { const s = jami(x, ''), u = jami(x, 'usd'); return (s || !u ? `<b>${pul(s)}</b>` : '') + (u ? `<b>${pul(u, 'usd')}</b>` : ''); };
   const qism = (y, sar) => {
     const x = r.filter(q => q.b === y);
-    return !x.length ? '' : `<h3>${sar}</h3><div class="guruh">` + x.map(q => `<button class="qator" data-id="${esc(q.id)}" style="--c:${y === 'b' ? 'var(--m)' : 'var(--red)'}"><i><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21c0-5 3-7 8-7s8 2 8 7"/></svg></i><span>${esc(q.ism)}</span><b>${pul(q.r, q.p)}</b><small class="${q.m && q.m < b ? 'otgan' : ''}">${q.m ? `${q.m.split('-').reverse().join('.')}${q.m < b ? `, ${TR("muddati o'tgan")}` : q.m === b ? `, ${TR('bugun')}` : ''}` : TR('Muddatsiz')}${q.r < q.s ? `, ${TR('jami')} ${pul(q.s, q.p)}` : ''}</small></button>`).join('') + '</div>';
+    return !x.length ? '' : `<h3>${sar}</h3><div class="guruh">` + x.map(q => `<button class="qator" data-id="${esc(q.id)}" style="--c:${y === 'b' ? '#0fa36b' : '#dd5247'}"><i>${esc([...q.ism.trim()][0]?.toUpperCase() || '?')}</i><span>${esc(q.ism)}</span><b>${pul(q.r, q.p)}</b><small class="${q.m && q.m < b ? 'otgan' : ''}">${q.m ? `${q.m.split('-').reverse().join('.')}${q.m < b ? `, ${TR("muddati o'tgan")}` : q.m === b ? `, ${TR('bugun')}` : ''}` : TR('Muddatsiz')}${q.r < q.s ? `, ${TR('jami')} ${pul(q.s, q.p)}` : ''}</small></button>`).join('') + '</div>';
   };
-  $('qarzlar').innerHTML = `<div class="qjami"><p>${TR('Sizga qaytarishadi')}${jamiB('b')}</p><p>${TR('Siz qaytarasiz')}${jamiB('o')}</p></div>` +
+  $('qarzlar').innerHTML = `<div class="qjami"><p style="--c:#0fa36b">${TR('Sizga qaytarishadi')}${jamiB('b')}</p><p style="--c:#dd5247">${TR('Siz qaytarasiz')}${jamiB('o')}</p></div>` +
     (r.length ? qism('b', TR('Sizga qarz')) + qism('o', TR('Sizning qarzingiz')) : `<div class="bosh" style="margin-top:16px"><p style="margin:0">${TR("Ochiq qarz yo'q. Pastga shunday yozing: Olimga 500 ming qarz berdim, 15-yanvargacha")}</p></div>`);
 }
 function bolim() {

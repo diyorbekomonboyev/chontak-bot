@@ -14,9 +14,9 @@ function oyiga(g) {
 function chiz() {
   const r = window.MAQSADLAR;
   if (!r) return $('maqsadlar').innerHTML = `<p style="padding-top:18px">${TR('Yuklanmoqda…')}</p>`;
-  $('maqsadlar').innerHTML = r.length ? r.map(g => {
+  $('maqsadlar').innerHTML = r.length ? r.map((g, n) => {
     const f = Math.min(100, Math.floor(100 * g.y / g.s)), o = oyiga(g);
-    return `<button class="maq" data-id="${esc(g.id)}"><span class="ust"><b>${esc(nomi(g))}</b><b>${f}%</b></span><span class="yol"><i style="width:${f}%"></i></span><span class="ust"><span>${pul(g.y, g.p)}</span><small>${pul(g.s, g.p)}</small></span><small>${g.y >= g.s ? TR("Yig'ib bo'ldingiz!") : `${TR('Qoldi')}: ${pul(g.s - g.y, g.p)}`}${o ? `. ${TR('Oyiga')} ${pul(o, g.p)}, ${TR('muddat')} ${g.m.split('-').reverse().join('.')}` : ''}</small></button>`;
+    return `<button class="maq" data-id="${esc(g.id)}" style="--c:var(--s${[1, 5, 3, 7, 2, 6, 4, 8][n % 8]})"><span class="bir"><span class="tl"><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM16.500 12a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0zM12 12h.01"/></svg></span><b>${esc(nomi(g))}</b><b>${f}%</b></span><span class="yol"><i style="width:${f}%"></i></span><span class="ust"><span>${pul(g.y, g.p)}</span><small>${pul(g.s, g.p)}</small></span><small>${g.y >= g.s ? TR("Yig'ib bo'ldingiz!") : `${TR('Qoldi')}: ${pul(g.s - g.y, g.p)}`}${o ? `. ${TR('Oyiga')} ${pul(o, g.p)}, ${TR('muddat')} ${g.m.split('-').reverse().join('.')}` : ''}</small></button>`;
   }).join('') : `<div class="bosh" style="margin-top:16px"><p style="margin:0">${TR("Hali maqsad yo'q. Pastga shunday yozing: telefon uchun 5 mln yig'moqchiman")}</p></div>`;
 }
 function bolim() {
