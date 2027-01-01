@@ -1,4 +1,4 @@
-// Telegram kanal: egasi botni kanalga admin qiladi, /kanal @nomi bilan ulaydi, /post bilan tayyor postni ko'rib, bir bosishda joylaydi.
+// Telegram kanal: egasi botni kanalga admin qiladi, /kanal @nomi bilan ulaydi. Har kuni 12 da bot bitta postni o'zi chiqaradi (kanalAvto), /post bilan qo'lda ham joylasa bo'ladi.
 import { egaId } from './egasi.js';
 const BOT = 'https://t.me/chontak_hisob_bot?start=kanal';
 // Tayyor postlar. Oxiriga yangisini qo'shsa bo'ladi, o'rtasidan o'chirilmaydi: navbat tartib raqami bilan yuradi
@@ -10,6 +10,18 @@ export const POSTLAR = [
   { rasm: 'post-4.jpg', t: "👨‍👩‍👧 Oilada pul nimaga ketyapti?\n\nEr-xotin bitta hisobga yozadi. Umumiy balans, kim nima olgani va kimda qancha qolgani ikkalasiga ham ko'rinadi.\n\nBoshlash: botda /oila" },
   { t: "💵 Dollar kursi har kuni ertalab\n\nBot soat 9 dan keyin Markaziy bank kursini yuboradi. Kerakli songa yetganda ham aytadi, shunday yozing: «dollar 12 500 bo'lsa ayt».\n\nKerak bo'lmasa, bitta tugma bilan o'chirasiz." },
   { t: "🔴 Oylik limit qo'ying\n\nBotga yozing: «ovqatga limit 1 mln». Limitning 80 foizi tugaganda bot ogohlantiradi, ya'ni hali kech bo'lmasidan.\n\nQaysi xarajatingizga limit kerak? Avval bir oy yozib boring, keyin qo'ying." },
+  { t: "📅 Oylik tushgan kuni 3 ta ish\n\n1️⃣ Ijara, kredit va qarzlarni ajrating\n2️⃣ Maqsadingizga pul qo'ying\n3️⃣ Qolganini oy oxirigacha bo'lgan kunlarga bo'ling\n\nMasalan, 3 mln qolsa, 30 kunga kuniga 100 mingdan to'g'ri keladi. Shu bitta sonni eslab yursangiz ham, oy oxiri yengilroq o'tadi." },
+  { t: "🎙 Qo'lingiz bandmi? Ayting\n\n«Non sakkiz ming, taksi yigirma ming, obed o'ttiz besh ming». Bitta ovozli xabardan uchta yozuv chiqadi.\n\nBozordan chiqiboq aytib yuboring, uyga borguncha unutib qo'ymaysiz." },
+  { t: "🔁 Har oy takrorlanadigan to'lovlar\n\nIjara, internet, kredit... Botga bir marta yozing: «har oy 5-sanada ijara 2 mln». Kuni kelganda bot o'zi so'raydi, siz faqat «Ha, to'ladim» ni bosasiz.\n\nRo'yxat: botda /takror" },
+  { t: "📊 O'tgan hafta qancha sarfladingiz?\n\nHar dushanba bot haftalik xulosa yuboradi: qancha ketdi, oldingi haftadan ko'pmi yoki kammi, eng ko'pi nimaga.\n\nHozir ko'rish uchun botga /hafta deb yozing." },
+  { t: "💵 Dollaringiz so'mga aralashib ketmasin\n\nBotga yozing: «balans 300 dollar». Dollar alohida hisobda turadi, kurs o'zgarsa ham $100 qarz $100 ligicha qoladi.\n\nMarkaziy bank kursi: botda /kurs" },
+  { t: "🧾 Hamma yozuvlaringiz bitta faylda\n\nBotga /excel deb yozing, kirim, chiqim va qarzlaringiz fayl bo'lib keladi. Kompyuterda ochsa ham, saqlab qo'ysa ham bo'ladi." },
+  { t: "🏁 O'tgan oy pulingiz eng ko'p nimaga ketdi?\n\nBotda /yakun deb yozing. Chiroyli rasm ham yasab beradi, unda summalar yashirin, faqat foizlar ko'rinadi. Do'stingizga yuboring, kimniki qiziqroq chiqarkan? 😄" },
+  { t: "🔄 Sinab ko'rdingiz, endi rostdan boshlamoqchimisiz?\n\nBotga «boshidan boshlash» deb yozing. Faqat pulingizni to'g'rilash, kirim-chiqimni tozalash yoki hammasini o'chirishni tanlaysiz. Tozalaganingizni 24 soat ichida qaytarib olsa bo'ladi." },
+];
+// Bot yangiliklari: navbatda maslahatlardan oldin chiqadi. Yangi imkoniyat qo'shilganda shu ro'yxat OXIRIGA yoziladi
+export const YANGILIK = [
+  { rasm: 'yangi-milliy.jpg', t: "🇺🇿 Yangilik: ilova endi milliy ko'rinishda!\n\n🕌 Registon, Xiva, Buxoro va Go'ri Amir manzaralari\n🎨 9 xil rang, qorong'i yoki oq fonda\n🪙 Do'ppili tanga bugun qancha sarflaganingizni aytadi\n📊 Oxirgi 7 kunlik xarajat ustunlarda\n\nIlovani oching, tepadagi 🎨 palitrani bosing va rangingizni tanlang. Sizga qaysi biri yoqdi? 👇" },
 ];
 // Yonga suriladigan post (Bot API rich message, tg-slideshow): kanalning birinchi, qadab qo'yiladigan posti
 const SLAYD = 7;
@@ -26,14 +38,14 @@ const YORIQ = "📢 Kanalni ulash\n\n1. Kanalingizni oching → tepadagi nomi �
 export async function kanalUla(env, tg, odam, matn) {
   if (egaId(env) !== odam) return null;
   const nom = matn.match(/^\/kanal(?:@\w+)?\s+(?:https?:\/\/)?(?:t\.me\/|@)?([a-z]\w{3,31})\/?\s*$/i)?.[1], bor = await ol(env);
-  if (!nom) return bor && !/\s\S/.test(matn) ? `✅ Ulangan kanal: @${bor.nom}\n\nPost joylash: /post` : YORIQ;
+  if (!nom) { if (!bor || /\s\S/.test(matn)) return YORIQ; await holatKorsat(env, tg, odam, bor); return ''; }
   const c = await tg(env, 'getChat', { chat_id: '@' + nom });
   if (!c.ok || c.result.type !== 'channel') return `@${nom} degan ochiq kanalni topolmadim. Nomini tekshiring va botni kanalga admin qiling.\n\n${YORIQ}`;
   const id = c.result.id, [bot, ega] = await Promise.all([+env.BOT_TOKEN.split(':')[0], odam].map(user_id => tg(env, 'getChatMember', { chat_id: id, user_id })));
   if (!['administrator', 'creator'].includes(bot.result?.status) || !bot.result.can_post_messages) return `Bot @${nom} kanalida admin emas yoki xabar joylash ruxsati yo'q.\n\n${YORIQ}`;
   if (!['administrator', 'creator'].includes(ega.result?.status)) return `Siz @${nom} kanalining admini emassiz.`;
-  await qoy(env, { n: bor?.n || 0, s: bor?.id === id ? bor.s : 0, id, nom: c.result.username || nom });
-  return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Bosmaguningizcha kanalga hech narsa chiqmaydi.\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
+  await qoy(env, { ...bor, n: bor?.n || 0, s: bor?.id === id ? bor.s : 0, id, nom: c.result.username || nom });
+  return `✅ @${c.result.username || nom} kanali ulandi!\n\nBirinchi post pastda 👇 Yoqsa, «✅ Kanalga joylash» ni bosing. Keyingilarini har kuni 12 da o'zim chiqaraman, to'xtatish: /kanal\n\nKeyingi postlar: /post\nO'zingiz yozmoqchi bo'lsangiz: /post va matni`;
 }
 // /post video: tayyor video, muqovasi bilan. Matndagi havola ham kanaldan kelganlarni sanaydi
 const VIDEO = { f: 'tanga-2', sek: 39, t: "Oyligingiz gapira olganida, nima derdi? 😅\n\nPulingizni 3 qadamda ushlang:\n\n1️⃣ Tagidagi tugma bilan botni oching va Start ni bosing\n2️⃣ Qancha pulingiz borligini yozing: 2 mln\n3️⃣ Har xarajatni yozing yoki ovozda ayting: kofe 15 ming\n\nQolganini bot o'zi hisoblaydi. Bepul 👇" };
@@ -67,6 +79,32 @@ export async function postKorsat(env, tg, odam, matn, asos) {
   if (!r.ok) await yoz("Postni ko'rsatib bo'lmadi. Birozdan keyin qayta urinib ko'ring.");
   return true;
 }
+// --- o'zi chiqarish: kuniga bitta, avval yangiliklar, keyin maslahatlar. k: y - yangilik navbati, n - maslahat navbati, d - oxirgi post kuni, a=0 - to'xtatilgan, tg - tugagani aytilgan
+const bugun = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
+const navbat = k => YANGILIK[k.y || 0] ? { q: 'y', i: k.y || 0, p: YANGILIK[k.y || 0] } : POSTLAR[k.n] ? { q: 'n', i: k.n, p: POSTLAR[k.n] } : null;
+const qoldi = k => Math.max(0, YANGILIK.length - (k.y || 0)) + Math.max(0, POSTLAR.length - k.n);
+const avtoTugma = k => ({ inline_keyboard: [...navbat(k) ? [[{ text: '📤 Navbatdagisini hozir chiqarish', callback_data: 'pa:h' }]] : [], [k.a === 0 ? { text: "▶️ O'zi chiqarishni yoqish", callback_data: 'pa:1' } : { text: "⏸ O'zi chiqarishni to'xtatish", callback_data: 'pa:0' }]] });
+const holatKorsat = (env, tg, odam, k) => { const x = navbat(k); return tg(env, 'sendMessage', { chat_id: odam, reply_markup: avtoTugma(k), text: `📢 Kanal: @${k.nom}\n${k.a === 0 ? "⏸ O'zim post chiqarmayapman" : "✅ Har kuni 12 da bitta postni o'zim chiqaraman"}\n\n${x ? `Navbatda ${qoldi(k)} ta post bor. Keyingisi:\n«${x.p.t.split('\n')[0]}»` : 'Tayyor postlar tugagan.'}\n\nO'zingiz yozmoqchi bo'lsangiz: /post va matni` }); };
+/** Navbatdagi postni chiqaradi. hozir - tugma bosilgan, bugun chiqqan bo'lsa ham. Ish qilgan bo'lsa true */
+export async function kanalAvto(env, tg, asos, hozir) {
+  const odam = egaId(env), k = odam && await ol(env), d = bugun();
+  if (!k || !hozir && (k.a === 0 || k.d === d)) return false;
+  const x = navbat(k), ayt = (text, q) => tg(env, 'sendMessage', { chat_id: odam, text, link_preview_options: { is_disabled: true }, ...q });
+  if (!x) {
+    if (k.tg === POSTLAR.length) return false;
+    await env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.tg', ?1) WHERE kalit='kanal'").bind(POSTLAR.length).run();
+    await ayt("📢 Kanal uchun tayyor postlar tugadi. Yangi postlar qo'shilmaguncha kanalga hech narsa chiqmaydi.\n\nO'zingiz yozsangiz ham bo'ladi: /post va matni"); return true;
+  }
+  // avval navbatni suramiz: ikki marta ishga tushsa ham post bitta chiqadi
+  const q = `$.${x.q}`, sur = (dan, ga, kun) => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, ?1, ?2, '$.d', ?3) WHERE kalit='kanal' AND COALESCE(json_extract(qiymat, ?1), 0)=?4").bind(q, ga, kun, dan).run();
+  if (!(await sur(x.i, x.i + 1, d)).meta.changes) return true;
+  const reply_markup = { inline_keyboard: [[{ text: '🤖 Botni ochish', url: BOT }]] };
+  const r = await (x.p.rasm ? tg(env, 'sendPhoto', { chat_id: k.id, photo: `${asos}/${x.p.rasm}`, caption: x.p.t, reply_markup }) : tg(env, 'sendMessage', { chat_id: k.id, text: x.p.t, reply_markup })).catch(e => ({ description: e.name }));
+  if (!r.ok) { await sur(x.i + 1, x.i, d); await ayt(`📢 Kanalga post chiqara olmadim: ${r.description || "noma'lum xato"}\n\nBot @${k.nom} kanalida admin ekanini tekshiring. Ertaga yana urinaman yoki hozir: /kanal`); return true; }
+  const y = { ...k, [x.q]: x.i + 1 };
+  await ayt(`📢 Kanalga post chiqardim: https://t.me/${k.nom}/${r.result.message_id}\n\nNavbatda yana ${qoldi(y)} ta bor. Sozlash: /kanal`);
+  return true;
+}
 const keyingi = (env, n) => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.n', ?1) WHERE kalit='kanal' AND json_extract(qiymat, '$.n')=?2").bind(n + 1, n).run();
 /** Tugmalar: javob matni yoki null (egasi emas) */
 export async function postTugma(env, tg, odam, x, amal, id, asos) {
@@ -74,6 +112,12 @@ export async function postTugma(env, tg, odam, x, amal, id, asos) {
   const s = id === 's', n = /^\d{1,4}$/.test(id) ? +id : -1, k = await ol(env), tugmasiz = () => tg(env, 'editMessageReplyMarkup', { chat_id: odam, message_id: x.message_id });
   if (!k) return 'Kanal ulanmagan: /kanal';
   const slaydOk = () => env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.s', 1) WHERE kalit='kanal'").run();
+  if (amal === 'pa') {
+    if (id === 'h') { await tugmasiz(); await kanalAvto(env, tg, asos, true); return ''; }
+    const a = id === '1' ? 1 : 0;
+    await env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.a', ?1) WHERE kalit='kanal'").bind(a).run();
+    await tugmasiz(); await holatKorsat(env, tg, odam, { ...k, a }); return '';
+  }
   if (amal === 'po') { await (id === 'b' ? boshidan(env) : s ? slaydOk() : keyingi(env, n)); await tugmasiz(); await postKorsat(env, tg, odam, '/post', asos); return ''; }
   // ikki marta bosilsa ham bir marta chiqadi
   const kalit = 'post:' + x.message_id;
@@ -82,7 +126,8 @@ export async function postTugma(env, tg, odam, x, amal, id, asos) {
   const r = s ? await tg(env, 'sendRichMessage', { chat_id: k.id, rich_message: suriladigan(asos), reply_markup }) : await tg(env, 'copyMessage', { chat_id: k.id, from_chat_id: odam, message_id: x.message_id, reply_markup });
   if (!r.ok) { await env.DB.prepare('DELETE FROM tizim WHERE kalit=?').bind(kalit).run(); return "Joylab bo'lmadi. Bot kanalda admin ekanini tekshiring"; }
   if (s) await slaydOk(); else if (n >= 0) await keyingi(env, n);
+  await env.DB.prepare("UPDATE tizim SET qiymat=json_set(qiymat, '$.d', ?1) WHERE kalit='kanal'").bind(bugun()).run();   // bugun yana o'zi chiqarmasin
   await tugmasiz();
-  await tg(env, 'sendMessage', { chat_id: odam, text: `✅ Joylandi: https://t.me/${k.nom}/${r.result.message_id}${s ? "\n\n📌 Uni kanalda bosib turib, qadab qo'ying (Закрепить)." : ''}\n\nKeyingi post tayyor turibdi, ertaga /post deb yozing.` });
+  await tg(env, 'sendMessage', { chat_id: odam, text: `✅ Joylandi: https://t.me/${k.nom}/${r.result.message_id}${s ? "\n\n📌 Uni kanalda bosib turib, qadab qo'ying (Закрепить)." : ''}\n\nKeyingisi: /post` });
   return 'Joylandi';
 }

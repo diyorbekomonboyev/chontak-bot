@@ -22,7 +22,7 @@ Token hech qachon repozitoriyga yozilmaydi.
 - `src/maqsad.js`: maqsad uchun yig'ish va kurs xabari
 - `src/oila.js`: oilaviy umumiy hisob, har kimning ulushi
 - `src/kurs.js`: Markaziy bank kursi, ertalabki kurs xabari
-- `src/kanal.js`: Telegram kanalga post joylash (/kanal, /post, /post video, /post yangiyil, faqat egasi)
+- `src/kanal.js`: Telegram kanalga post joylash (/kanal, /post, /post video, /post yangiyil, faqat egasi). Har kuni 12 da (Toshkent) navbatdagi post o'zi chiqadi: avval `YANGILIK`, keyin `POSTLAR`
 - `src/hisob.js`: balans hisobi
 - `public/maqsad.js`: Maqsad bo'limi va oy yakuni rasmi
 - `public/shartlar.html`: foydalanish shartlari va maxfiylik (uz, ru)
